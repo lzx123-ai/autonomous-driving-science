@@ -51,7 +51,7 @@ button[aria-disabled="true"] { cursor: default; }
 .mark::before { transform: translateY(-4px); width: 10px; }
 .mark::after { transform: translateY(4px); width: 10px; }
 
-.landing { position: relative; isolation: isolate; background: #050a12; overflow: hidden; }
+.landing { position: relative; isolation: isolate; background: #050a12; overflow: hidden; touch-action: pinch-zoom; }
 .landing-image { position: absolute; inset: 0; z-index: -1; overflow: hidden; }
 .landing-image img { display: block; width: 100%; height: 100%; object-fit: contain; object-position: center 60%; }
 .landing-image::after { content: ""; position: absolute; inset: 0; background: linear-gradient(180deg, #060c16 1%, #060c16ac 19%, transparent 47%, #060c160d 73%, #060c16 97%); }
@@ -67,8 +67,9 @@ button[aria-disabled="true"] { cursor: default; }
 .landing h1 em { font-style: normal; display: block; color: #a2e2ff; }
 .landing-summary { margin-top: .78rem; color: #d6e7f5; font-size: clamp(.9rem, 3.8vw, 1.05rem); text-shadow: 0 2px 12px #01040a; }
 .landing-footer { padding-top: clamp(180px, 35vh, 380px); padding-top: clamp(180px, 35svh, 380px); }
-.landing-footer p { font-size: .78rem; color: #a2b4c7; margin-top: .72rem; text-align: center; }
-.start-button { width: 100%; min-height: 52px; }
+.swipe-cue { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: .65rem; min-height: 52px; color: var(--bright); font-size: .94rem; font-weight: 740; letter-spacing: .05em; text-shadow: 0 2px 8px #050a12; user-select: none; -webkit-user-select: none; }
+.swipe-cue i { display: block; width: 11px; height: 11px; border-left: 2px solid currentColor; border-top: 2px solid currentColor; transform: translateY(3px) rotate(45deg); }
+.landing-credit { font-size: .78rem; color: #a2b4c7; margin-top: .6rem; text-align: center; }
 .noscript-notice { padding: 1rem; }
 
 .lab { background: var(--bg); display: flex; flex-direction: column; }
@@ -193,7 +194,9 @@ button[aria-disabled="true"] { cursor: default; }
 }
 @media (prefers-reduced-motion: no-preference) {
   .landing-heading { animation: intro .46s ease-out both; }
+  .swipe-cue i { animation: swipe-hint 2s ease-in-out 3; }
   @keyframes intro { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+  @keyframes swipe-hint { 0%, 100% { transform: translateY(3px) rotate(45deg); } 55% { transform: translateY(-4px) rotate(45deg); } }
 }
 </style>
 </head>
@@ -211,8 +214,8 @@ button[aria-disabled="true"] { cursor: default; }
         <p class="landing-summary">从感知到刹车，看看汽车怎样做决定。</p>
       </div>
       <div class="landing-footer">
-        <a id="start-explore" class="primary start-button" href="#/lab">开启探索</a>
-        <p>交通学院 · 人工智能应用科普</p>
+        <p id="start-explore" class="swipe-cue"><i aria-hidden="true"></i>上滑开启探索</p>
+        <p class="landing-credit">交通学院 · 人工智能应用科普</p>
       </div>
     </div>
     <noscript><p class="noscript-notice">开启 JavaScript 即可进入互动控制中心。</p></noscript>
@@ -675,6 +678,7 @@ button[aria-disabled="true"] { cursor: default; }
   let currentView = landing;
   let portraitAccepted = false;
   let wantsMotion = !reduceMotion.matches;
+  let swipeStart = null;
 
   function setValue(node, text) {
     if (node.textContent !== text) node.textContent = text;
@@ -737,6 +741,29 @@ button[aria-disabled="true"] { cursor: default; }
     portraitAccepted = true;
     updateRotation(true);
   }
+
+  landing.addEventListener('touchstart', event => {
+    const touch = event.touches.length === 1 ? event.touches[0] : null;
+    swipeStart = touch ? { id: touch.identifier, x: touch.clientX, y: touch.clientY } : null;
+  }, { passive: true });
+
+  landing.addEventListener('touchend', event => {
+    const start = swipeStart;
+    swipeStart = null;
+    if (!start || event.touches.length || currentView !== landing) return;
+    const touch = Array.from(event.changedTouches).find(item => item.identifier === start.id);
+    if (!touch) return;
+    const upward = start.y - touch.clientY;
+    const sideways = Math.abs(start.x - touch.clientX);
+    if (upward >= 64 && upward > sideways * 1.5) {
+      if (event.cancelable) event.preventDefault();
+      window.location.hash = path.lab;
+    }
+  });
+
+  landing.addEventListener('touchcancel', () => {
+    swipeStart = null;
+  }, { passive: true });
 
   continuePortrait.addEventListener('click', acceptPortrait);
   rotationPrompt.addEventListener('keydown', event => {
