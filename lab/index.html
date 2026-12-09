@@ -168,6 +168,9 @@ button[aria-disabled="true"] { cursor: default; }
 .rotation-card h2 { font-size: 1.35rem; }
 .rotation-card p { color: #b9cadd; font-size: .94rem; margin: .6rem 0 1rem; }
 .rotation-card button { width: 100%; }
+.rotation-card button + button { margin-top: .55rem; }
+.rotation-card .motion-status { color: #c1dbe9; font-size: .83rem; margin: .55rem 0 0; }
+.motion-status:empty { display: none; }
 .rotation-card a { display: flex; margin-top: .55rem; }
 
 @media (orientation: landscape) and (min-width: 500px) {
@@ -280,6 +283,8 @@ button[aria-disabled="true"] { cursor: default; }
       <h2 id="rotation-title" tabindex="-1">请横屏查看</h2>
       <p id="rotation-copy">请把手机横过来。若页面仍停在这里，可手动进入控制中心。</p>
       <button class="primary" id="rotation-enter" type="button">已横屏，进入控制中心</button>
+      <button class="subtle" id="enable-motion" type="button" hidden>启用姿态检测</button>
+      <p id="motion-status" class="motion-status" role="status"></p>
       <a class="subtle header-link" id="rotation-home" href="#/">返回首页</a>
     </div>
   </section>
@@ -642,6 +647,96 @@ button[aria-disabled="true"] { cursor: default; }
   <script>(() => {
   'use strict';
 
+  const HOLD_TIME_MS = 300;
+  const MAX_SAMPLE_GAP_MS = 250;
+  const MIN_SAMPLES = 3;
+  const DOMINANCE = 1.25;
+  const MIN_PLANAR_ACCELERATION = 4.8;
+  const MIN_GRAVITY_MAGNITUDE = 6.8;
+  const MAX_GRAVITY_MAGNITUDE = 12.8;
+
+  function gravityAngle(acceleration) {
+    if (!acceleration) return null;
+    const { x, y, z } = acceleration;
+    if (!Number.isFinite(x) || !Number.isFinite(y)) return null;
+    const planar = Math.hypot(x, y);
+    const magnitude = Number.isFinite(z) ? Math.hypot(planar, z) : planar;
+    if (planar < MIN_PLANAR_ACCELERATION || magnitude < MIN_GRAVITY_MAGNITUDE
+      || magnitude > MAX_GRAVITY_MAGNITUDE) return null;
+    if (Math.abs(x) >= DOMINANCE * Math.abs(y)) return x > 0 ? 90 : 270;
+    if (Math.abs(y) >= DOMINANCE * Math.abs(x)) return 0;
+    return null;
+  }
+
+  window.createGravityOrientation = ({ onChange }) => {
+    const motionEventType = window.DeviceMotionEvent;
+    const available = window.isSecureContext && typeof motionEventType === 'function';
+    const needsPermission = available && typeof motionEventType.requestPermission === 'function';
+    let granted = !needsPermission;
+    let permissionRequest = null;
+    let listening = false;
+    let candidate = null;
+    let reportedAngle = null;
+
+    function onMotion(event) {
+      const angle = gravityAngle(event.accelerationIncludingGravity);
+      if (angle === null) {
+        candidate = null;
+        return;
+      }
+      const now = window.performance.now();
+      if (!candidate || candidate.angle !== angle || now - candidate.last > MAX_SAMPLE_GAP_MS) {
+        candidate = { angle, first: now, last: now, samples: 1 };
+        return;
+      }
+      candidate.last = now;
+      candidate.samples += 1;
+      if (angle !== reportedAngle && now - candidate.first >= HOLD_TIME_MS
+        && candidate.samples >= MIN_SAMPLES) {
+        reportedAngle = angle;
+        onChange({ sideways: angle !== 0, angle });
+      }
+    }
+
+    function start() {
+      if (!available || !granted || listening) return;
+      window.addEventListener('devicemotion', onMotion, { passive: true });
+      listening = true;
+    }
+
+    function stop() {
+      if (!listening) return;
+      window.removeEventListener('devicemotion', onMotion);
+      listening = false;
+      candidate = null;
+      reportedAngle = null;
+    }
+
+    async function requestAccess() {
+      if (!available) return false;
+      if (granted) return true;
+      if (permissionRequest) return permissionRequest;
+      try {
+        permissionRequest = Promise.resolve(motionEventType.requestPermission())
+          .then(result => {
+            granted = result === 'granted';
+            return granted;
+          }, () => false);
+        return await permissionRequest;
+      } catch {
+        return false;
+      } finally {
+        permissionRequest = null;
+      }
+    }
+
+    return { available, needsPermission, start, stop, requestAccess };
+  };
+})();
+</script>
+  <script>(() => {
+  'use strict';
+
   const path = { landing: '#/', lab: '#/lab', module: '#/lab/' };
   const title = '自动驾驶的超级大脑';
   const select = id => document.getElementById(id);
@@ -654,6 +749,8 @@ button[aria-disabled="true"] { cursor: default; }
   const placeholderGroup = select('placeholder-group');
   const rotationPrompt = select('rotation-prompt');
   const rotationTitle = select('rotation-title');
+  const enableMotion = select('enable-motion');
+  const motionStatus = select('motion-status');
   const play = select('sim-play');
   const runState = select('sim-run-state');
   const speed = select('sim-speed');
@@ -677,6 +774,14 @@ button[aria-disabled="true"] { cursor: default; }
   let manualLandscape = false;
   let rotationTimer = 0;
   let rotationFrame = 0;
+  let gravityPose = null;
+  const motion = window.createGravityOrientation({
+    onChange(pose) {
+      gravityPose = pose;
+      scheduleRotationCheck();
+    },
+  });
+  enableMotion.hidden = !motion.needsPermission;
 
   function setValue(node, text) {
     if (node.textContent !== text) node.textContent = text;
@@ -709,11 +814,14 @@ button[aria-disabled="true"] { cursor: default; }
     const wideVisualViewport = atDefaultZoom && visualViewport.width > visualViewport.height;
     const legacyAngle = Number(window.orientation);
     const screenIsSideways = screenOrientation?.type?.startsWith('landscape') || Math.abs(legacyAngle) === 90;
-    const detected = wideLayout || wideVisualViewport || screenIsSideways;
+    const physicalLandscape = gravityPose ? gravityPose.sideways : screenIsSideways;
+    const detected = wideLayout || wideVisualViewport || physicalLandscape;
     if (detected) manualLandscape = false;
     const canEnter = detected || manualLandscape;
     const sideways = currentView !== landing && !wideLayout && canEnter;
-    const angle = Math.abs(legacyAngle) === 90 ? legacyAngle : screenOrientation?.angle;
+    const angle = gravityPose?.sideways
+      ? gravityPose.angle
+      : Math.abs(legacyAngle) === 90 ? legacyAngle : screenOrientation?.angle;
     document.body.classList.toggle('sideways-layout', sideways);
     document.body.classList.toggle('reverse-landscape', sideways && (angle === -90 || angle === 270));
     if (sideways) {
@@ -746,6 +854,15 @@ button[aria-disabled="true"] { cursor: default; }
     });
   }
 
+  function syncMotionListener() {
+    if (currentView === landing || document.hidden) {
+      motion.stop();
+      gravityPose = null;
+      return;
+    }
+    motion.start();
+  }
+
   function route(moveFocus) {
     const requested = window.location.hash || path.landing;
     const module = modules.get(requested);
@@ -764,6 +881,7 @@ button[aria-disabled="true"] { cursor: default; }
     const heading = currentView === lab ? labTitle : currentView === placeholder ? placeholderTitle : landingTitle;
     document.title = currentView === landing ? title : heading.textContent + ' · ' + title;
     window.scrollTo(0, 0);
+    syncMotionListener();
     updateRotation(false);
     if (moveFocus && rotationPrompt.hidden) heading.focus({ preventScroll: true });
   }
@@ -795,6 +913,17 @@ button[aria-disabled="true"] { cursor: default; }
     manualLandscape = true;
     updateRotation(true);
   });
+  enableMotion.addEventListener('click', async () => {
+    enableMotion.disabled = true;
+    setValue(motionStatus, '等待姿态检测授权…');
+    const allowed = await motion.requestAccess();
+    enableMotion.disabled = false;
+    enableMotion.hidden = allowed;
+    setValue(motionStatus, allowed
+      ? '姿态检测已启用，请横放手机。'
+      : '未能启用姿态检测，可以手动进入。');
+    if (allowed) syncMotionListener();
+  });
   play.addEventListener('click', () => {
     wantsMotion = !simulation.isRunning();
     updatePlayback();
@@ -810,6 +939,10 @@ button[aria-disabled="true"] { cursor: default; }
   window.addEventListener('orientationchange', scheduleRotationCheck);
   screenOrientation?.addEventListener?.('change', scheduleRotationCheck);
   visualViewport?.addEventListener?.('resize', scheduleRotationCheck);
+  document.addEventListener('visibilitychange', () => {
+    syncMotionListener();
+    scheduleRotationCheck();
+  });
   route(false);
 })();
 </script>
