@@ -21,12 +21,12 @@
 * { box-sizing: border-box; }
 html { background: var(--bg); }
 body { margin: 0; font: 1rem/1.5 var(--font); color: var(--ink); }
-body.rotation-open { overflow: hidden; }
+body.rotation-open, body.sideways-layout { overflow: hidden; }
 [hidden] { display: none !important; }
 h1, h2, p, dl, dd { margin: 0; }
 a { color: inherit; text-decoration: none; }
 button { font: inherit; color: inherit; cursor: pointer; }
-button, a { -webkit-tap-highlight-color: transparent; }
+button, a { -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
 :focus-visible { outline: 2px solid var(--bright); outline-offset: 4px; }
 button[aria-disabled="true"] { cursor: default; }
 .view { min-height: 100vh; min-height: 100svh; }
@@ -130,6 +130,18 @@ button[aria-disabled="true"] { cursor: default; }
 .metrics .decision-metric strong { font-size: .84rem; color: var(--blue); }
 .lab-cta { display: flex; flex: none; margin: .55rem .46rem 0; padding-inline: .26rem; font-size: .84rem; }
 
+.sideways-layout .lab, .sideways-layout .placeholder {
+  position: fixed; top: 0; left: 0; overflow: auto;
+  width: var(--turned-width, 100vh); height: var(--turned-height, 100vw); min-height: 0;
+  transform-origin: top left;
+  transform: translateX(var(--turned-height, 100vw)) rotate(90deg);
+}
+.sideways-layout.reverse-landscape .lab, .sideways-layout.reverse-landscape .placeholder {
+  transform: translateY(var(--turned-width, 100vh)) rotate(-90deg);
+}
+.sideways-layout .lab-header { padding-block: 0; padding-inline: max(14px, env(safe-area-inset-top), env(safe-area-inset-bottom)); }
+.sideways-layout .dashboard { height: calc(var(--turned-height, 100vw) - 49px); padding-inline: max(12px, env(safe-area-inset-top), env(safe-area-inset-bottom)); padding-bottom: 12px; }
+
 .placeholder {
   background: radial-gradient(ellipse at 20% 30%, #13283b, transparent 65%), var(--bg);
 }
@@ -155,6 +167,7 @@ button[aria-disabled="true"] { cursor: default; }
 .rotation-icon i + i::after { content: ""; position: absolute; right: 4px; top: 8px; height: 8px; border-right: 1px solid var(--blue); }
 .rotation-card h2 { font-size: 1.35rem; }
 .rotation-card p { color: #b9cadd; font-size: .94rem; margin: .6rem 0 1rem; }
+.rotation-card button { width: 100%; }
 .rotation-card a { display: flex; margin-top: .55rem; }
 
 @media (orientation: landscape) and (min-width: 500px) {
@@ -265,7 +278,8 @@ button[aria-disabled="true"] { cursor: default; }
     <div class="rotation-card">
       <div class="rotation-icon" aria-hidden="true"><i></i><i></i></div>
       <h2 id="rotation-title" tabindex="-1">请横屏查看</h2>
-      <p id="rotation-copy">横过手机后会自动进入科研控制中心。屏幕没有旋转时，请检查手机的方向锁定。</p>
+      <p id="rotation-copy">请把手机横过来。若页面仍停在这里，可手动进入控制中心。</p>
+      <button class="primary" id="rotation-enter" type="button">已横屏，进入控制中心</button>
       <a class="subtle header-link" id="rotation-home" href="#/">返回首页</a>
     </div>
   </section>
@@ -436,7 +450,7 @@ button[aria-disabled="true"] { cursor: default; }
     }
 
     function draw(state, reducedMotion) {
-      const { width, height } = canvas.getBoundingClientRect();
+      const { clientWidth: width, clientHeight: height } = canvas;
       if (width < 2 || height < 2) return;
       const dpr = Math.min(window.devicePixelRatio || 1, 2);
       const pixelWidth = Math.round(width * dpr);
@@ -646,6 +660,8 @@ button[aria-disabled="true"] { cursor: default; }
   const distance = select('sim-distance');
   const decision = select('sim-decision');
   const orientation = window.matchMedia('(orientation: landscape)');
+  const screenOrientation = window.screen.orientation;
+  const visualViewport = window.visualViewport;
   const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
   const modules = new Map(
     [...document.querySelectorAll('#module-navigation [data-module]')]
@@ -658,6 +674,9 @@ button[aria-disabled="true"] { cursor: default; }
   let currentView = landing;
   let wantsMotion = !reduceMotion.matches;
   let swipeStart = null;
+  let manualLandscape = false;
+  let rotationTimer = 0;
+  let rotationFrame = 0;
 
   function setValue(node, text) {
     if (node.textContent !== text) node.textContent = text;
@@ -685,15 +704,46 @@ button[aria-disabled="true"] { cursor: default; }
 
   function updateRotation(moveFocus) {
     const wasOpen = !rotationPrompt.hidden;
-    const showPrompt = currentView === lab && !orientation.matches;
+    const wideLayout = orientation.matches || window.innerWidth > window.innerHeight;
+    const atDefaultZoom = visualViewport && Math.abs(visualViewport.scale - 1) < 0.02;
+    const wideVisualViewport = atDefaultZoom && visualViewport.width > visualViewport.height;
+    const legacyAngle = Number(window.orientation);
+    const screenIsSideways = screenOrientation?.type?.startsWith('landscape') || Math.abs(legacyAngle) === 90;
+    const detected = wideLayout || wideVisualViewport || screenIsSideways;
+    if (detected) manualLandscape = false;
+    const canEnter = detected || manualLandscape;
+    const sideways = currentView !== landing && !wideLayout && canEnter;
+    const angle = Math.abs(legacyAngle) === 90 ? legacyAngle : screenOrientation?.angle;
+    document.body.classList.toggle('sideways-layout', sideways);
+    document.body.classList.toggle('reverse-landscape', sideways && (angle === -90 || angle === 270));
+    if (sideways) {
+      const height = atDefaultZoom ? visualViewport.height : window.innerHeight;
+      const width = atDefaultZoom ? visualViewport.width : window.innerWidth;
+      document.body.style.setProperty('--turned-width', height + 'px');
+      document.body.style.setProperty('--turned-height', width + 'px');
+    }
+    const showPrompt = currentView === lab && !canEnter;
     rotationPrompt.hidden = !showPrompt;
     lab.hidden = currentView !== lab || showPrompt;
     document.body.classList.toggle('rotation-open', showPrompt);
+    if (showPrompt && !rotationTimer) rotationTimer = window.setInterval(scheduleRotationCheck, 300);
+    if (!showPrompt && rotationTimer) {
+      window.clearInterval(rotationTimer);
+      rotationTimer = 0;
+    }
     if (showPrompt && !wasOpen) rotationTitle.focus({ preventScroll: true });
     if (!showPrompt && wasOpen && currentView === lab && moveFocus) {
       labTitle.focus({ preventScroll: true });
     }
     updatePlayback();
+  }
+
+  function scheduleRotationCheck() {
+    if (rotationFrame) return;
+    rotationFrame = requestAnimationFrame(() => {
+      rotationFrame = 0;
+      updateRotation(true);
+    });
   }
 
   function route(moveFocus) {
@@ -707,6 +757,7 @@ button[aria-disabled="true"] { cursor: default; }
       currentView = lab;
     } else {
       currentView = landing;
+      manualLandscape = false;
     }
     landing.hidden = currentView !== landing;
     placeholder.hidden = currentView !== placeholder;
@@ -740,6 +791,10 @@ button[aria-disabled="true"] { cursor: default; }
     swipeStart = null;
   }, { passive: true });
 
+  select('rotation-enter').addEventListener('click', () => {
+    manualLandscape = true;
+    updateRotation(true);
+  });
   play.addEventListener('click', () => {
     wantsMotion = !simulation.isRunning();
     updatePlayback();
@@ -747,10 +802,14 @@ button[aria-disabled="true"] { cursor: default; }
   select('sim-reset').addEventListener('click', () => simulation.reset());
   window.addEventListener('hashchange', () => route(true));
   if (orientation.addEventListener) {
-    orientation.addEventListener('change', () => updateRotation(true));
+    orientation.addEventListener('change', scheduleRotationCheck);
   } else {
-    orientation.addListener(() => updateRotation(true));
+    orientation.addListener(scheduleRotationCheck);
   }
+  window.addEventListener('resize', scheduleRotationCheck);
+  window.addEventListener('orientationchange', scheduleRotationCheck);
+  screenOrientation?.addEventListener?.('change', scheduleRotationCheck);
+  visualViewport?.addEventListener?.('resize', scheduleRotationCheck);
   route(false);
 })();
 </script>
