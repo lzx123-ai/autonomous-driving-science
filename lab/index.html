@@ -75,7 +75,7 @@ button[aria-disabled="true"] { cursor: default; }
 .lab { background: var(--bg); display: flex; flex-direction: column; }
 .lab-header {
   display: flex; justify-content: space-between; align-items: center; gap: 12px;
-  min-height: 61px; padding: env(safe-area-inset-top) max(14px, env(safe-area-inset-right)) 0 max(14px, env(safe-area-inset-left));
+  min-height: 49px; padding: env(safe-area-inset-top) max(14px, env(safe-area-inset-right)) 0 max(14px, env(safe-area-inset-left));
   border-bottom: 1px solid var(--edge); background: #0c1421;
 }
 .lab-brand { display: flex; align-items: center; gap: 10px; min-width: 0; }
@@ -84,13 +84,16 @@ button[aria-disabled="true"] { cursor: default; }
 
 .dashboard {
   width: min(100%, 1440px); margin-inline: auto; padding: 12px max(12px, env(safe-area-inset-right)) max(12px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left));
-  display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px;
+  display: grid; grid-template-columns: minmax(115px, .83fr) minmax(0, 3.25fr) minmax(109px, .92fr); gap: 8px;
+  height: calc(100vh - 49px - env(safe-area-inset-top));
+  height: calc(100dvh - 49px - env(safe-area-inset-top));
+  max-height: 630px; min-height: 245px;
 }
-.dashboard > * { min-width: 0; }
+.dashboard > * { min-width: 0; min-height: 0; }
 .modules, .scene-panel, .telemetry { background: var(--panel); border: 1px solid var(--edge); border-radius: 11px; }
-.panel-title { color: var(--dim); font-size: .82rem; font-weight: 780; padding: .67rem .75rem; }
-.modules { grid-row: 3; padding: 0 0 .5rem; }
-.modules nav { padding-inline: .55rem; }
+.panel-title { color: var(--dim); font-size: .78rem; font-weight: 780; padding: .54rem .55rem; }
+.modules { display: flex; flex-direction: column; padding: 0 0 .5rem; }
+.modules nav { overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; padding-inline: .35rem; }
 .module-group + .module-group { margin-top: .52rem; }
 .module-group h3 { font-size: .75rem; font-weight: 700; margin: .25rem .3rem; color: #9eb4c9; }
 .module-group ul { margin: 0; padding: 0; list-style: none; }
@@ -98,7 +101,7 @@ button[aria-disabled="true"] { cursor: default; }
 .module-link:hover, .module-link:focus-visible { background: #192d42; }
 .module-link::before { content: ""; width: 5px; height: 5px; border: 1px solid var(--blue); flex: none; transform: rotate(45deg); }
 
-.scene-panel { grid-row: 1; padding: .72rem; display: flex; flex-direction: column; min-height: 0; }
+.scene-panel { padding: .55rem; display: flex; flex-direction: column; }
 .scene-header, .sim-footer { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
 .scene-header { margin-bottom: .6rem; }
 .scene-header h2 { line-height: 1.28; font-size: clamp(1.01rem, 2.35vw, 1.3rem); }
@@ -106,7 +109,7 @@ button[aria-disabled="true"] { cursor: default; }
 .run-state { display: inline-flex; align-items: center; gap: .3rem; color: #bee9ff; font-size: .75rem; white-space: nowrap; }
 .run-state i { width: 7px; height: 7px; border: 1px solid #a8c5db; border-radius: 50%; }
 .run-state.running i { background: #8bdbff; border-color: #8bdbff; }
-.sim-frame { position: relative; height: clamp(187px, 58vw, 290px); min-width: 0; overflow: hidden; border: 1px solid #253c52; border-radius: 7px; background: #0a1423; }
+.sim-frame { position: relative; flex: 1; min-height: 95px; min-width: 0; overflow: hidden; border: 1px solid #253c52; border-radius: 7px; background: #0a1423; }
 .sim-frame canvas { width: 100%; height: 100%; display: block; }
 .sim-footer { margin-top: .55rem; }
 .legend { display: flex; gap: .25rem .64rem; flex-wrap: wrap; color: #becbdd; font-size: .75rem; }
@@ -117,15 +120,15 @@ button[aria-disabled="true"] { cursor: default; }
 .sim-actions { display: flex; align-items: center; gap: .32rem; flex: none; }
 .control-button { padding-inline: .65rem; font-size: .79rem; }
 
-.telemetry { grid-row: 2; padding: 0 0 .66rem; }
-.metrics { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); margin: 0 .63rem; gap: 1px; border: 1px solid var(--edge); border-radius: 7px; background: var(--edge); overflow: hidden; }
-.metrics > div { background: #0b1523; min-width: 0; padding: .45rem; }
+.telemetry { display: flex; flex-direction: column; overflow-y: auto; scrollbar-width: thin; padding: 0 0 .66rem; }
+.metrics { display: grid; grid-template-columns: minmax(0, 1fr); margin: 0 .48rem; flex: none; gap: 1px; border: 1px solid var(--edge); border-radius: 7px; background: var(--edge); overflow: hidden; }
+.metrics > div { background: #0b1523; min-width: 0; padding: .35rem .42rem; }
 .metrics dt { color: var(--dim); font-size: .72rem; }
 .metrics dd { line-height: 1.23; margin-top: .18rem; overflow-wrap: anywhere; }
 .metrics dd span { color: #bdcfdf; font-size: .69rem; }
 .metrics strong { color: #e7f5ff; font-size: 1.22rem; font-variant-numeric: tabular-nums; }
 .metrics .decision-metric strong { font-size: .84rem; color: var(--blue); }
-.lab-cta { display: flex; margin: .68rem .64rem 0; font-size: .84rem; }
+.lab-cta { display: flex; flex: none; margin: .55rem .46rem 0; padding-inline: .26rem; font-size: .84rem; }
 
 .placeholder {
   background: radial-gradient(ellipse at 20% 30%, #13283b, transparent 65%), var(--bg);
@@ -139,7 +142,7 @@ button[aria-disabled="true"] { cursor: default; }
 
 .rotation-overlay {
   position: fixed; inset: 0; z-index: 5;
-  background: #050b15ed; overflow-y: auto; display: grid; place-items: center;
+  background: #08111d; overflow-y: auto; display: grid; place-items: center;
   padding: max(16px, env(safe-area-inset-top)) max(16px, env(safe-area-inset-right)) max(16px, env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left));
 }
 .rotation-card {
@@ -152,7 +155,6 @@ button[aria-disabled="true"] { cursor: default; }
 .rotation-icon i + i::after { content: ""; position: absolute; right: 4px; top: 8px; height: 8px; border-right: 1px solid var(--blue); }
 .rotation-card h2 { font-size: 1.35rem; }
 .rotation-card p { color: #b9cadd; font-size: .94rem; margin: .6rem 0 1rem; }
-.rotation-card button { width: 100%; }
 .rotation-card a { display: flex; margin-top: .55rem; }
 
 @media (orientation: landscape) and (min-width: 500px) {
@@ -163,24 +165,6 @@ button[aria-disabled="true"] { cursor: default; }
   .landing-heading { padding-top: clamp(11px, 5vh, 58px); }
   .landing h1 { font-size: clamp(2.25rem, 6.8vh, 4.5rem); }
   .landing-footer { padding-top: .7rem; max-width: 260px; }
-  .lab-header { min-height: 49px; }
-  .dashboard {
-    grid-template-columns: minmax(115px, .83fr) minmax(0, 3.25fr) minmax(109px, .92fr);
-    height: calc(100vh - 49px - env(safe-area-inset-top));
-    height: calc(100dvh - 49px - env(safe-area-inset-top));
-    max-height: 630px; min-height: 245px; gap: 8px;
-  }
-  .modules, .scene-panel, .telemetry { grid-row: auto; min-height: 0; }
-  .modules { display: flex; flex-direction: column; }
-  .modules nav { overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; padding-inline: .35rem; }
-  .scene-panel { padding: .55rem; }
-  .sim-frame { flex: 1; height: auto; min-height: 95px; }
-  .telemetry { min-width: 0; overflow-y: auto; display: flex; flex-direction: column; scrollbar-width: thin; }
-  .telemetry .panel-title, .modules .panel-title { font-size: .78rem; padding: .54rem .55rem; }
-  .metrics { grid-template-columns: minmax(0, 1fr); margin-inline: .48rem; flex: none; }
-  .metrics > div { padding: .35rem .42rem; }
-  .lab-cta { margin: auto .46rem 0; padding-inline: .26rem; flex: none; line-height: 1.24; }
-  .telemetry .metrics + .lab-cta { margin-top: .55rem; }
 }
 @media (min-width: 1080px) and (orientation: landscape) {
   .landing-content { padding-left: clamp(28px, 8vw, 110px); }
@@ -189,8 +173,6 @@ button[aria-disabled="true"] { cursor: default; }
 @media (max-width: 360px) {
   .landing-content { padding-inline: 17px; }
   .landing-heading { padding-top: 30px; }
-  .legend { max-width: 100px; }
-  .dashboard { padding-inline: 10px; }
 }
 @media (prefers-reduced-motion: no-preference) {
   .landing-heading { animation: intro .46s ease-out both; }
@@ -279,15 +261,14 @@ button[aria-disabled="true"] { cursor: default; }
     </div>
   </section>
 
-  <div id="rotation-prompt" class="rotation-overlay" role="dialog" aria-modal="true" aria-labelledby="rotation-title" aria-describedby="rotation-copy" hidden>
+  <section id="rotation-prompt" class="rotation-overlay" aria-labelledby="rotation-title" aria-describedby="rotation-copy" hidden>
     <div class="rotation-card">
       <div class="rotation-icon" aria-hidden="true"><i></i><i></i></div>
-      <h2 id="rotation-title" tabindex="-1">把手机横过来</h2>
-      <p id="rotation-copy">横屏可以同时看到模块、路口和车辆状态。旋转后会自动继续。</p>
-      <button class="primary" id="continue-portrait" type="button">继续使用竖屏</button>
-      <a class="subtle header-link" href="#/">返回首页</a>
+      <h2 id="rotation-title" tabindex="-1">请横屏查看</h2>
+      <p id="rotation-copy">横过手机后会自动进入科研控制中心。屏幕没有旋转时，请检查手机的方向锁定。</p>
+      <a class="subtle header-link" id="rotation-home" href="#/">返回首页</a>
     </div>
-  </div>
+  </section>
   <script>(() => {
   'use strict';
 
@@ -659,7 +640,6 @@ button[aria-disabled="true"] { cursor: default; }
   const placeholderGroup = select('placeholder-group');
   const rotationPrompt = select('rotation-prompt');
   const rotationTitle = select('rotation-title');
-  const continuePortrait = select('continue-portrait');
   const play = select('sim-play');
   const runState = select('sim-run-state');
   const speed = select('sim-speed');
@@ -676,7 +656,6 @@ button[aria-disabled="true"] { cursor: default; }
   );
 
   let currentView = landing;
-  let portraitAccepted = false;
   let wantsMotion = !reduceMotion.matches;
   let swipeStart = null;
 
@@ -695,20 +674,20 @@ button[aria-disabled="true"] { cursor: default; }
   });
 
   function updatePlayback() {
-    const running = currentView === lab && rotationPrompt.hidden && wantsMotion;
+    const running = !lab.hidden && wantsMotion;
     if (running) simulation.start();
     else simulation.pause();
     play.textContent = running ? '暂停' : '继续';
     runState.classList.toggle('running', running);
     runState.lastChild.textContent = running ? '演示运行中' : '演示已暂停';
-    if (currentView === lab) requestAnimationFrame(simulation.resize);
+    if (!lab.hidden) requestAnimationFrame(simulation.resize);
   }
 
   function updateRotation(moveFocus) {
     const wasOpen = !rotationPrompt.hidden;
-    const showPrompt = currentView === lab && !orientation.matches && !portraitAccepted;
+    const showPrompt = currentView === lab && !orientation.matches;
     rotationPrompt.hidden = !showPrompt;
-    lab.toggleAttribute('inert', showPrompt);
+    lab.hidden = currentView !== lab || showPrompt;
     document.body.classList.toggle('rotation-open', showPrompt);
     if (showPrompt && !wasOpen) rotationTitle.focus({ preventScroll: true });
     if (!showPrompt && wasOpen && currentView === lab && moveFocus) {
@@ -729,17 +708,13 @@ button[aria-disabled="true"] { cursor: default; }
     } else {
       currentView = landing;
     }
-    for (const view of [landing, lab, placeholder]) view.hidden = view !== currentView;
+    landing.hidden = currentView !== landing;
+    placeholder.hidden = currentView !== placeholder;
     const heading = currentView === lab ? labTitle : currentView === placeholder ? placeholderTitle : landingTitle;
     document.title = currentView === landing ? title : heading.textContent + ' · ' + title;
     window.scrollTo(0, 0);
     updateRotation(false);
     if (moveFocus && rotationPrompt.hidden) heading.focus({ preventScroll: true });
-  }
-
-  function acceptPortrait() {
-    portraitAccepted = true;
-    updateRotation(true);
   }
 
   landing.addEventListener('touchstart', event => {
@@ -764,22 +739,6 @@ button[aria-disabled="true"] { cursor: default; }
   landing.addEventListener('touchcancel', () => {
     swipeStart = null;
   }, { passive: true });
-
-  continuePortrait.addEventListener('click', acceptPortrait);
-  rotationPrompt.addEventListener('keydown', event => {
-    if (event.key === 'Escape') {
-      acceptPortrait();
-    } else if (event.key === 'Tab') {
-      const links = [continuePortrait, rotationPrompt.querySelector('a')];
-      const last = links.at(-1);
-      if ((!event.shiftKey && document.activeElement === last)
-        || (event.shiftKey && document.activeElement === links[0])
-        || !links.includes(document.activeElement)) {
-        event.preventDefault();
-        (event.shiftKey ? last : links[0]).focus();
-      }
-    }
-  });
 
   play.addEventListener('click', () => {
     wantsMotion = !simulation.isRunning();
