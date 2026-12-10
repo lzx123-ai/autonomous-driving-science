@@ -244,18 +244,18 @@ button[aria-disabled="true"] { cursor: default; }
 .anatomy-parts button { padding-inline: .36rem; font-size: .9rem; }
 
 @supports (height: 100dvh) {
-  .prediction-grid .module-stage { height: clamp(145px, calc(100dvh - 126px), 228px); }
+  .prediction-grid .module-stage, .decision-grid .module-stage { height: clamp(145px, calc(100dvh - 126px), 228px); }
 }
-.sideways-layout .prediction-grid .module-stage { height: clamp(145px, calc(var(--turned-height) - 126px), 228px); }
+.sideways-layout :is(.prediction-grid, .decision-grid) .module-stage { height: clamp(145px, calc(var(--turned-height) - 126px), 228px); }
 .prediction-legend { display: flex; flex-wrap: wrap; gap: .3rem .9rem; }
 .prediction-legend span { display: inline-flex; gap: .4rem; align-items: center; }
 .prediction-legend i { width: 18px; border-top: 3px solid #b4e9fb; }
 .prediction-legend span + span i { border-top: 2px dashed #9eafc2; }
 .prediction-controls { gap: .56rem; }
 .prediction-controls .module-label { font-size: .87rem; }
-.prediction-controls .segment-set { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); }
-.prediction-controls .segment-set button { padding: .34rem .18rem; font-size: .8rem; line-height: 1.25; }
-.prediction-controls .segment-set button span { display: inline-block; }
+:is(.prediction-controls, .decision-controls) .segment-set { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+:is(.prediction-controls, .decision-controls) .segment-set button { padding: .34rem .18rem; font-size: .8rem; line-height: 1.25; }
+:is(.prediction-controls, .decision-controls) .segment-set button span { display: inline-block; }
 .prediction-result { display: grid; gap: .38rem; }
 .prediction-result dl { display: grid; gap: 1px; background: var(--edge); border: 1px solid var(--edge); border-radius: 8px; overflow: hidden; }
 .prediction-result dl > div { display: grid; grid-template-columns: max-content minmax(0, 1fr); align-items: baseline; gap: .48rem; padding: .44rem .52rem; background: #0a1523; }
@@ -263,6 +263,15 @@ button[aria-disabled="true"] { cursor: default; }
 .prediction-result dt { color: var(--dim); font-size: .74rem; }
 .prediction-result dd { font-size: .88rem; line-height: 1.35; }
 .prediction-result dl > div:first-child :is(dt, dd) { color: #d9f4ff; font-weight: 760; }
+
+.module-grid.decision-grid { grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); }
+.decision-controls { gap: .42rem; }
+.decision-options { display: grid; gap: .24rem; }
+.decision-options .module-label { font-size: .83rem; }
+.decision-result { display: grid; gap: .22rem; padding: .44rem .56rem; border: 1px solid #41647e; border-radius: 8px; background: #10263a; }
+.decision-result h3 { color: var(--bright); }
+.decision-result.high-risk { border-color: #86613d; background: #2a201c; }
+.decision-result.high-risk h3 { color: #ffd092; }
 
 .validation-tracks { display: grid; gap: .85rem; }
 .validation-track { display: grid; gap: .4rem; }
@@ -1841,84 +1850,171 @@ button[aria-disabled="true"] { cursor: default; }
     context.fill();
   }
 
+  function drawDecision(context, width, height, scene, action, progress) {
+    const crossing = width * 0.72;
+    const { middle, lane, carLane } = road(context, width, height, crossing);
+    const curb = middle + lane;
+    const stopLine = crossing - width * 0.12;
+    const carWidth = Math.min(44, Math.max(27, width * 0.11));
+    const carHeight = carWidth * 0.45;
+    const start = width * 0.17;
+    const conflict = scene === 'step' && action === 'keep';
+    const end = {
+      keep: conflict ? crossing - carWidth / 2 - 12 : width * 0.88,
+      slow: crossing - carWidth / 2 - width * 0.055,
+      stop: stopLine - carWidth / 2 - 4,
+    }[action];
+    const travel = action === 'keep' ? progress
+      : progress * (1 + (1 - progress) * (action === 'stop' ? 1 : 0.65));
+    const carX = start + (end - start) * travel;
+    const actionColor = action === 'keep' ? palette.amber : action === 'slow' ? palette.blue : palette.green;
+
+    label(context, { keep: '保持车速', slow: '减速观察', stop: '停车让行' }[action], 12, 20, actionColor);
+    line(context, stopLine, middle + 5, stopLine, curb - 3,
+      action === 'stop' ? palette.green : palette.line, 2);
+    if (action === 'stop') label(context, '停车线', stopLine - 7, middle - 7, palette.green, 'right');
+
+    if (scene === 'occluded') {
+      const parkedX = crossing - width * 0.15;
+      const parkedY = curb + 6;
+      context.fillStyle = 'rgba(255, 200, 114, .14)';
+      context.beginPath();
+      context.moveTo(parkedX + 8, parkedY - 8);
+      context.lineTo(crossing + 13, curb - 7);
+      context.lineTo(crossing + 23, curb + 16);
+      context.lineTo(parkedX + 8, parkedY + 8);
+      context.closePath();
+      context.fill();
+      vehicle(context, parkedX, parkedY, carWidth + 4, 15, palette.line);
+      label(context, '停靠车辆', parkedX - 10, height - 11, palette.muted, 'right');
+      label(context, '视线被挡', crossing + 4, height - 11, palette.amber, 'center');
+    } else {
+      const startY = curb + 7;
+      const personY = scene === 'step' ? startY + (carLane + 2 - startY) * progress : startY;
+      if (scene === 'step') {
+        context.setLineDash([3, 3]);
+        line(context, crossing, startY + 9, crossing, personY + 4, palette.amber, 1.4);
+        context.setLineDash([]);
+      }
+      pedestrian(context, crossing, personY);
+      label(context, scene === 'step' ? '行人迈步' : '路边等候', crossing, height - 11, palette.amber, 'center');
+    }
+
+    const pathEnd = conflict ? width * 0.86 : end + carWidth / 2;
+    line(context, start, carLane, carX, carLane, actionColor, 2);
+    context.setLineDash([5, 4]);
+    line(context, carX, carLane, pathEnd, carLane, actionColor, 1.8);
+    context.setLineDash([]);
+    if (conflict) {
+      context.beginPath();
+      context.arc(crossing, carLane, 9, 0, Math.PI * 2);
+      context.strokeStyle = palette.amber;
+      context.lineWidth = 2;
+      context.stroke();
+      label(context, '路线相交', crossing, height * 0.28, palette.amber, 'center');
+    }
+    vehicle(context, carX, carLane, carWidth, carHeight, palette.blue);
+    if (action !== 'keep' && progress > 0.15) {
+      context.fillStyle = '#ff9877';
+      const rear = carX - carWidth / 2;
+      context.fillRect(rear, carLane - carHeight / 2, 3, 3);
+      context.fillRect(rear, carLane + carHeight / 2 - 3, 3, 3);
+    }
+  }
+
   const choices = {
     wait: {
-      keep: ['继续观察', '行人暂未进入车道，但可能随时起步。靠近人行横道时仍要给自己留出减速和停车的空间。'],
-      slow: ['提前留出余量', '先减速可以争取观察时间。确认行人没有过街意图、视线清楚后，再继续通行。'],
-      stop: ['停车后重新判断', '如果看不清行人的意图，可以先停车观察。确认安全后再起步。'],
+      keep: ['继续观察', '行人还在路边，车辆原速接近，留给观察的时间变少。'],
+      slow: ['提前留出余量', '车速降低后，有更多时间观察行人是否要起步。'],
+      stop: ['停车后重新判断', '车停在横道前，继续观察行人的下一步动作。'],
     },
     step: {
-      keep: ['高风险', '行人正进入车道。保持车速会缩短反应时间，并增加需要的停车距离。'],
-      slow: ['还需要让行', '减速是第一步。如果两者路线会相交，就要继续制动、停车让行。'],
-      stop: ['停车让行', '行人已向车道迈步。建立制动空间，在横道前停车，等行人通过后再起步。'],
+      keep: ['高风险', '行人进入车道，车辆继续前行，两条路线可能在横道相交。'],
+      slow: ['还需要让行', '车速降低了，行人仍在走进车道，车辆还需要继续制动。'],
+      stop: ['停车让行', '车停在横道前，给正在过街的行人留出空间。'],
     },
     occluded: {
-      keep: ['高风险', '停靠车辆遮住了路边。即使暂时看不到行人，仍有人可能从遮挡处突然出现。'],
-      slow: ['降低进入盲区的速度', '先减速并扩大观察范围，留出能在可见距离内停车的余量。'],
-      stop: ['先停车核实盲区', '视线严重受阻时，先停车观察。视野恢复并确认安全后，才继续前进。'],
+      keep: ['高风险', '遮挡处可能有人出现，原速接近会缩短反应时间。'],
+      slow: ['降低进入盲区的速度', '车辆提前减速，有更多余量观察遮挡区域的边缘。'],
+      stop: ['先停车核实盲区', '车停在横道前，车辆可以继续观察遮挡边缘。'],
     },
   };
 
   window.labModules.decision = {
     render(root) {
       root.innerHTML = `
-        <div class="module-grid">
+        <div class="module-grid decision-grid">
           <section class="module-panel">
-            <p class="module-label">人行横道场景</p>
-            <div class="segment-set" role="group" aria-label="场景">
-              <button type="button" data-scene="wait">路边等候</button>
-              <button type="button" data-scene="step">迈入车道</button>
-              <button type="button" data-scene="occluded">视线被挡</button>
-            </div>
-            <div class="module-stage"><canvas role="img" aria-label="人行横道、行人与车辆位置示意"></canvas></div>
+            <div class="module-stage"><canvas data-decision-view role="img"></canvas></div>
+            <div class="legend" aria-label="图例"><span><i class="vehicle-key" aria-hidden="true"></i>本车</span><span><i class="ped-key" aria-hidden="true"></i>行人</span><span>教学示意</span></div>
           </section>
-          <section class="module-panel">
-            <p class="module-label">选择车辆动作</p>
-            <div class="segment-set" role="group" aria-label="车辆动作">
-              <button type="button" data-action="keep">保持车速</button>
-              <button type="button" data-action="slow">先减速观察</button>
-              <button type="button" data-action="stop">停车让行</button>
+          <section class="module-panel decision-controls" aria-label="行为决策控制">
+            <div class="decision-options">
+              <h2 class="module-label">路口情况</h2>
+              <div class="segment-set" role="group" aria-label="场景">
+                <button type="button" data-scene="wait"><span>路边</span><span>等候</span></button>
+                <button type="button" data-scene="step"><span>迈入</span><span>车道</span></button>
+                <button type="button" data-scene="occluded"><span>视线</span><span>被挡</span></button>
+              </div>
             </div>
-            <div aria-live="polite">
+            <div class="decision-options">
+              <h2 class="module-label">车辆动作</h2>
+              <div class="segment-set" role="group" aria-label="车辆动作">
+                <button type="button" data-action="keep"><span>保持</span><span>车速</span></button>
+                <button type="button" data-action="slow"><span>先减速</span><span>观察</span></button>
+                <button type="button" data-action="stop"><span>停车</span><span>让行</span></button>
+              </div>
+            </div>
+            <div class="decision-result" aria-live="polite" aria-atomic="true">
               <h3 data-outcome></h3>
-              <p data-reason></p>
+              <p class="module-note" data-reason></p>
             </div>
-            <p class="module-note">行为决策先选「怎么做」，比如继续行驶、减速或停车。场景简化为直路、单车和一名行人。</p>
           </section>
         </div>`;
       let scene = 'step';
       let action = 'slow';
-      const outcome = root.querySelector('[data-outcome]');
-      const reason = root.querySelector('[data-reason]');
-      const view = canvasView(root.querySelector('canvas'), (context, width, height) => {
-        const crossing = width * 0.70;
-        const { middle, lane, carLane } = road(context, width, height, crossing);
-        const end = { keep: 0.86, slow: 0.59, stop: 0.52 }[action] * width;
-        const color = action === 'keep' ? palette.amber : palette.green;
-        label(context, '车辆从左向右行驶', 12, 20, palette.muted);
-        context.setLineDash([6, 5]);
-        line(context, width * 0.34, carLane, end, carLane, color, 2);
-        context.setLineDash([]);
-        line(context, end - 7, carLane - 5, end, carLane, color, 2);
-        line(context, end - 7, carLane + 5, end, carLane, color, 2);
-        vehicle(context, width * 0.28, carLane, 32, 16, palette.blue);
-        const personY = scene === 'step' ? middle + lane * 0.71 : middle + lane + 8;
-        pedestrian(context, crossing, personY);
-        if (scene === 'occluded') {
-          vehicle(context, crossing - width * 0.09, middle + lane + 3, 42, 15, palette.line);
-          label(context, '停靠车辆', crossing - width * 0.09, middle + lane + 28, palette.muted, 'center');
-        }
+      let progress = 1;
+      let frame = 0;
+      const canvas = root.querySelector('[data-decision-view]');
+      const resultPanel = root.querySelector('.decision-result');
+      const outcome = resultPanel.querySelector('[data-outcome]');
+      const reason = resultPanel.querySelector('[data-reason]');
+      const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+      const view = canvasView(canvas, (context, width, height) => {
+        drawDecision(context, width, height, scene, action, progress);
       });
-      function update() {
+
+      function update(animate = false) {
         const [result, explanation] = choices[scene][action];
+        const selectedScene = root.querySelector(`[data-scene="${scene}"]`).textContent;
+        const selectedAction = root.querySelector(`[data-action="${action}"]`).textContent;
         outcome.textContent = result;
         reason.textContent = explanation;
+        resultPanel.classList.toggle('high-risk', result === '高风险');
+        canvas.setAttribute('aria-label', `路口情况为${selectedScene}，车辆选择${selectedAction}。${result}。${explanation}`);
+
+        cancelAnimationFrame(frame);
+        frame = 0;
+        progress = 1;
+        if (animate && !reducedMotion.matches) {
+          progress = 0;
+          const start = performance.now();
+          function advance(now) {
+            progress = Math.min((now - start) / 900, 1);
+            view.paint();
+            frame = progress < 1 ? requestAnimationFrame(advance) : 0;
+          }
+          frame = requestAnimationFrame(advance);
+        }
         view.paint();
       }
-      segments(root, 'scene', scene, value => { scene = value; update(); });
-      segments(root, 'action', action, value => { action = value; update(); });
+      segments(root, 'scene', scene, value => { scene = value; update(true); });
+      segments(root, 'action', action, value => { action = value; update(true); });
       update();
-      return view.dispose;
+      return () => {
+        cancelAnimationFrame(frame);
+        view.dispose();
+      };
     },
   };
 
