@@ -84,7 +84,7 @@ button[aria-disabled="true"] { cursor: default; }
 
 .dashboard {
   width: min(100%, 1440px); margin-inline: auto; padding: 12px max(12px, env(safe-area-inset-right)) max(12px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left));
-  display: grid; grid-template-columns: minmax(115px, .83fr) minmax(0, 3.25fr) minmax(109px, .92fr); gap: 8px;
+  display: grid; grid-template-columns: minmax(109px, .92fr) minmax(0, 3.25fr) minmax(115px, .83fr); gap: 8px;
   height: calc(100vh - 49px - env(safe-area-inset-top));
   height: calc(100dvh - 49px - env(safe-area-inset-top));
   max-height: 630px; min-height: 245px;
@@ -128,7 +128,6 @@ button[aria-disabled="true"] { cursor: default; }
 .metrics dd span { color: #bdcfdf; font-size: .69rem; }
 .metrics strong { color: #e7f5ff; font-size: 1.22rem; font-variant-numeric: tabular-nums; }
 .metrics .decision-metric strong { font-size: .84rem; color: var(--blue); }
-.lab-cta { display: flex; flex: none; margin: .55rem .46rem 0; padding-inline: .26rem; font-size: .84rem; }
 
 .sideways-layout .lab-frame {
   --turned-width: 100vh;
@@ -328,11 +327,13 @@ button[aria-disabled="true"] { cursor: default; }
       <a class="subtle header-link" href="#/">返回首页</a>
     </header>
     <div class="dashboard">
-      <aside class="modules" aria-label="探索模块">
-        <p class="panel-title">探索模块</p>
-        <nav id="module-navigation" aria-label="模块导航"><section class="module-group"><h3>核心技术探索</h3><ul><li><a class="module-link" data-module="anatomy" href="#/lab/anatomy">汽车解剖图</a></li><li><a class="module-link" data-module="perception" href="#/lab/perception">环境感知</a></li><li><a class="module-link" data-module="prediction" href="#/lab/prediction">行为预测</a></li><li><a class="module-link" data-module="decision" href="#/lab/decision">行为决策</a></li><li><a class="module-link" data-module="planning" href="#/lab/planning">轨迹规划与控制</a></li><li><a class="module-link" data-module="learning" href="#/lab/learning">AI 学习机制</a></li></ul></section>
-<section class="module-group"><h3>交互仿真实验</h3><ul><li><a class="module-link" data-module="simulation" href="#/lab/simulation">统一仿真实验室</a></li><li><a class="module-link" data-module="validation" href="#/lab/validation">测试与验证</a></li></ul></section>
-<section class="module-group"><h3>科普学习</h3><ul><li><a class="module-link" data-module="quiz" href="#/lab/quiz">知识挑战</a></li><li><a class="module-link" data-module="glossary" href="#/lab/glossary">术语百科</a></li></ul></section></nav>
+      <aside class="telemetry" aria-label="车辆实时状态">
+        <p class="panel-title">车辆实时状态</p>
+        <dl class="metrics">
+          <div><dt>车速</dt><dd><strong id="sim-speed">36</strong> <span>km/h</span></dd></div>
+          <div><dt>距斑马线</dt><dd><strong id="sim-distance">—</strong> <span>m</span></dd></div>
+          <div class="decision-metric"><dt>当前决策</dt><dd><strong id="sim-decision">准备就绪</strong></dd></div>
+        </dl>
       </aside>
 
       <section class="scene-panel" aria-labelledby="sim-title">
@@ -352,14 +353,11 @@ button[aria-disabled="true"] { cursor: default; }
         </div>
       </section>
 
-      <aside class="telemetry" aria-label="车辆实时状态">
-        <p class="panel-title">车辆实时状态</p>
-        <dl class="metrics">
-          <div><dt>车速</dt><dd><strong id="sim-speed">36</strong> <span>km/h</span></dd></div>
-          <div><dt>距斑马线</dt><dd><strong id="sim-distance">—</strong> <span>m</span></dd></div>
-          <div class="decision-metric"><dt>当前决策</dt><dd><strong id="sim-decision">准备就绪</strong></dd></div>
-        </dl>
-        <a href="#/lab/simulation" class="primary lab-cta">进入实验室</a>
+      <aside class="modules" aria-label="探索模块">
+        <p class="panel-title">探索模块</p>
+        <nav id="module-navigation" aria-label="模块导航"><section class="module-group"><h3>核心技术探索</h3><ul><li><a class="module-link" data-module="anatomy" href="#/lab/anatomy">汽车解剖图</a></li><li><a class="module-link" data-module="perception" href="#/lab/perception">环境感知</a></li><li><a class="module-link" data-module="prediction" href="#/lab/prediction">行为预测</a></li><li><a class="module-link" data-module="decision" href="#/lab/decision">行为决策</a></li><li><a class="module-link" data-module="planning" href="#/lab/planning">轨迹规划与控制</a></li><li><a class="module-link" data-module="learning" href="#/lab/learning">AI 学习机制</a></li></ul></section>
+<section class="module-group"><h3>交互仿真实验</h3><ul><li><a class="module-link" data-module="simulation" href="#/lab/simulation">统一仿真实验室</a></li><li><a class="module-link" data-module="validation" href="#/lab/validation">测试与验证</a></li></ul></section>
+<section class="module-group"><h3>科普学习</h3><ul><li><a class="module-link" data-module="quiz" href="#/lab/quiz">知识挑战</a></li><li><a class="module-link" data-module="glossary" href="#/lab/glossary">术语百科</a></li></ul></section></nav>
       </aside>
     </div>
   </section>
