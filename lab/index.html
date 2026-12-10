@@ -199,6 +199,20 @@ button[aria-disabled="true"] { cursor: default; }
 .module-panel [role="status"] { color: #d1ebfa; }
 .module-panel .module-note[role="status"] { font-size: .9rem; }
 .lesson-body, [data-question] { display: grid; gap: .65rem; }
+.learning-panel { gap: .8rem; }
+.learning-tabs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.learning-tabs button { padding-inline: .24rem; font-size: .87rem; }
+.learning-demo { display: grid; gap: .62rem; min-width: 0; }
+.lesson-task { font-size: .96rem; line-height: 1.48; }
+.learning-stage { width: min(100%, 500px); margin: 0 auto; overflow: hidden; border: 1px solid #3b566e; border-radius: 9px; background: #0b1a29; }
+canvas.learning-stage { display: block; height: auto; }
+.learning-stage canvas { display: block; width: 100%; height: auto; }
+.learning-actions { display: flex; flex-wrap: wrap; align-items: center; gap: .43rem; }
+.learning-actions button { min-height: 44px; }
+.learning-actions :disabled { cursor: default; opacity: .55; }
+.lesson-feedback { display: grid; gap: .26rem; padding: .56rem .64rem; border: 1px solid #385771; border-radius: 8px; background: #10253a; line-height: 1.48; }
+.lesson-feedback:empty { display: none; }
+.learning-sources { margin-top: .18rem; }
 [data-question] fieldset label { display: flex; gap: .45rem; align-items: center; min-height: 44px; cursor: pointer; }
 [data-question] fieldset input { margin: 0; accent-color: var(--bright); }
 @media (orientation: landscape) and (min-width: 500px) {
@@ -2305,86 +2319,624 @@ button[aria-disabled="true"] { cursor: default; }
 (() => {
   'use strict';
 
+  const width = 360;
+  const height = 180;
+  const crossing = width * .72;
+  const nearLane = 115;
+  const farLane = 69;
+  const colours = {
+    pavement: '#162b3c', road: '#102235', edge: '#456378', stripe: '#8aa7bd',
+    blue: '#6cd7fa', pale: '#d0e2ee', glass: '#153348', body: '#ffc975',
+  };
+
+  function line(ctx, fromX, fromY, toX, toY, colour, stroke = 1) {
+    ctx.strokeStyle = colour;
+    ctx.lineWidth = stroke;
+    ctx.beginPath();
+    ctx.moveTo(fromX, fromY);
+    ctx.lineTo(toX, toY);
+    ctx.stroke();
+  }
+
+  function drawCar(ctx, x, y, colour, braking = false, direction = 1) {
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.scale(direction, 1);
+    ctx.beginPath();
+    ctx.roundRect(-19, -9, 38, 18, 5);
+    ctx.fillStyle = colour;
+    ctx.fill();
+    ctx.fillStyle = colours.glass;
+    ctx.fillRect(0, -6, 7, 12);
+    ctx.fillStyle = '#cbeafa';
+    ctx.fillRect(15, -6, 3, 3);
+    ctx.fillRect(15, 3, 3, 3);
+    ctx.fillStyle = braking ? '#ff887c' : '#386076';
+    ctx.fillRect(-19, -6, 3, 3);
+    ctx.fillRect(-19, 3, 3, 3);
+    ctx.restore();
+  }
+
+  function drawPedestrian(ctx, x, y) {
+    ctx.beginPath();
+    ctx.arc(x, y - 6, 4, 0, Math.PI * 2);
+    ctx.fillStyle = colours.body;
+    ctx.fill();
+    ctx.lineCap = 'round';
+    line(ctx, x, y, x, y + 5, colours.body, 3);
+    line(ctx, x - 6, y + 3, x + 6, y + 3, colours.body, 1.6);
+    line(ctx, x, y + 4, x - 4, y + 10, colours.body, 2);
+    line(ctx, x, y + 4, x + 4, y + 10, colours.body, 2);
+    ctx.lineCap = 'butt';
+  }
+
+  function markObject(ctx, x, y, halfWidth, halfHeight, label, kind) {
+    const colour = kind === 'model' ? '#75e4b7' : '#ffd48a';
+    ctx.strokeStyle = colour;
+    ctx.lineWidth = 1.6;
+    ctx.strokeRect(x - halfWidth, y - halfHeight, halfWidth * 2, halfHeight * 2);
+    if (!label) return;
+    ctx.font = '600 12px system-ui, sans-serif';
+    const labelWidth = ctx.measureText(label).width + 12;
+    const left = Math.min(width - labelWidth - 5, Math.max(5, x - halfWidth));
+    const top = Math.max(4, y - halfHeight - 21);
+    ctx.fillStyle = colour;
+    ctx.fillRect(left, top, labelWidth, 19);
+    ctx.fillStyle = '#0a1b2b';
+    ctx.textAlign = 'left';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(label, left + 6, top + 9.5);
+  }
+
+  window.learningDemos = Object.create(null);
+  window.drawLearningRoad = (canvas, { car = .22, pedestrian = false, vehicle = false, label,
+    labelKind, mark, braking = false } = {}) => {
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return;
+    ctx.setTransform(canvas.width / width, 0, 0, canvas.height / height, 0, 0);
+    ctx.fillStyle = colours.pavement;
+    ctx.fillRect(0, 0, width, height);
+    ctx.fillStyle = colours.road;
+    ctx.fillRect(0, 48, width, 89);
+    line(ctx, 0, 48, width, 48, colours.edge);
+    line(ctx, 0, 137, width, 137, colours.edge);
+    ctx.setLineDash([8, 8]);
+    line(ctx, 0, 92, crossing - 20, 92, colours.edge);
+    line(ctx, crossing + 20, 92, width, 92, colours.edge);
+    ctx.setLineDash([]);
+    ctx.fillStyle = colours.stripe;
+    for (let y = 53; y < 134; y += 11) ctx.fillRect(crossing - 14, y, 28, 5);
+    line(ctx, crossing - 36, 97, crossing - 36, 133, colours.pale, 1.5);
+
+    if (vehicle !== false) drawCar(ctx, vehicle * width, farLane, '#9cb6d0', false, -1);
+    if (car !== false) drawCar(ctx, car * width, nearLane, colours.blue, braking);
+    const personY = 150 - pedestrian * 111;
+    if (pedestrian !== false) drawPedestrian(ctx, crossing, personY);
+    if (mark === 'pedestrian' && pedestrian !== false) markObject(ctx, crossing, personY, 13, 15, label, labelKind);
+    if (mark === 'vehicle' && vehicle !== false) markObject(ctx, vehicle * width, farLane, 23, 13, label, labelKind);
+  };
+})();
+
+(() => {
+  'use strict';
+
+  const labels = { pedestrian: '行人', vehicle: '车辆' };
+  const training = [
+    { kind: 'pedestrian', position: 0.20, shape: [0.25, 0.75] },
+    { kind: 'vehicle', position: 0.54, shape: [0.79, 0.34] },
+    { kind: 'pedestrian', position: 0.62, shape: [0.30, 0.67] },
+    { kind: 'vehicle', position: 0.76, shape: [0.67, 0.39] },
+  ];
+  const testing = [
+    { kind: 'pedestrian', position: 0.42, shape: [0.27, 0.72] },
+    { kind: 'vehicle', position: 0.63, shape: [0.73, 0.37] },
+  ];
+
+  function closestExample(target, examples) {
+    let closest;
+    let closestDistance = Infinity;
+    for (const example of examples) {
+      const distance = (target.shape[0] - example.shape[0]) ** 2
+        + (target.shape[1] - example.shape[1]) ** 2;
+      if (distance < closestDistance) {
+        closest = example;
+        closestDistance = distance;
+      }
+    }
+    return closest;
+  }
+
+  window.learningDemos.supervised = function renderSupervised(root) {
+    root.innerHTML = `
+      <div class="lesson-task">
+        <p class="module-label" data-supervised-progress></p>
+        <p data-supervised-task></p>
+      </div>
+      <canvas class="learning-stage" data-supervised-canvas width="720" height="360" role="img"></canvas>
+      <div class="learning-actions">
+        <div class="segment-set" data-supervised-labels role="group" aria-label="给框里的目标分类">
+          <button class="control-button" type="button" data-supervised-label="pedestrian">标为行人</button>
+          <button class="control-button" type="button" data-supervised-label="vehicle">标为车辆</button>
+        </div>
+        <button class="primary" type="button" data-supervised-test hidden>开始测试</button>
+        <button class="subtle" type="button" data-supervised-reset hidden>重新标注</button>
+      </div>
+      <p class="lesson-feedback module-note" data-supervised-feedback role="status"></p>
+      <p class="module-note">这个小模型根据预设的长宽特征，参考最相似的已标注样本来判断。</p>`;
+
+    const canvas = root.querySelector('[data-supervised-canvas]');
+    const progress = root.querySelector('[data-supervised-progress]');
+    const task = root.querySelector('[data-supervised-task]');
+    const feedback = root.querySelector('[data-supervised-feedback]');
+    const labelButtons = root.querySelector('[data-supervised-labels]');
+    const test = root.querySelector('[data-supervised-test]');
+    const reset = root.querySelector('[data-supervised-reset]');
+    const examples = [];
+    let testIndex = 0;
+
+    function showSample(sample, label, labelKind) {
+      window.drawLearningRoad(canvas, {
+        car: 0.17,
+        pedestrian: sample.kind === 'pedestrian' ? sample.position : false,
+        vehicle: sample.kind === 'vehicle' ? sample.position : false,
+        mark: sample.kind,
+        label,
+        labelKind,
+      });
+      const visibleTarget = `路口画面，框内是${labels[sample.kind]}`;
+      canvas.setAttribute('aria-label', label ? `${visibleTarget}。${label}` : visibleTarget);
+    }
+
+    function showTrainingSample() {
+      progress.textContent = `已标注 ${examples.length} / ${training.length}`;
+      task.textContent = '给框里的目标选一个标签。';
+      showSample(training[examples.length]);
+    }
+
+    for (const button of labelButtons.querySelectorAll('button')) {
+      button.addEventListener('click', () => {
+        const sample = training[examples.length];
+        const label = button.dataset.supervisedLabel;
+        examples.push({ ...sample, label, number: examples.length + 1 });
+        reset.hidden = false;
+        feedback.textContent = `已把样本 ${examples.length} 标为${labels[label]}。`;
+        if (examples.length < training.length) {
+          showTrainingSample();
+          return;
+        }
+
+        progress.textContent = `已标注 ${examples.length} / ${training.length}`;
+        task.textContent = '用你给的标签来判断一张新图。';
+        showSample(sample, `你的标签：${labels[label]}`, 'selected');
+        labelButtons.hidden = true;
+        test.hidden = false;
+        test.focus({ preventScroll: true });
+      });
+    }
+
+    test.addEventListener('click', () => {
+      const sample = testing[testIndex];
+      const closest = closestExample(sample, examples);
+      const prediction = labels[closest.label];
+      const actual = labels[sample.kind];
+      progress.textContent = `新样本 ${testIndex + 1} / ${testing.length}`;
+      task.textContent = `模型判断为${prediction}，实际是${actual}。`;
+      feedback.textContent = `新样本与样本 ${closest.number} 最相似。你给它的标签是「${prediction}」。`;
+      showSample(sample, `模型判断：${prediction}`, 'model');
+      testIndex += 1;
+      test.hidden = testIndex === testing.length;
+      test.textContent = '再试一张新图';
+      if (test.hidden) reset.focus({ preventScroll: true });
+    });
+
+    reset.addEventListener('click', () => {
+      examples.length = 0;
+      testIndex = 0;
+      labelButtons.hidden = false;
+      test.hidden = true;
+      test.textContent = '开始测试';
+      reset.hidden = true;
+      feedback.textContent = '';
+      showTrainingSample();
+      labelButtons.querySelector('button').focus({ preventScroll: true });
+    });
+
+    showTrainingSample();
+  };
+})();
+
+(() => {
+  'use strict';
+
+  const stepSeconds = .05;
+  const previewSeconds = 2.3;
+  const cruiseSpeed = .29;
+  const targetSpeeds = { cruise: cruiseSpeed, slow: .15, stop: 0 };
+  const actionNames = { cruise: '继续行驶', slow: '减速观察', stop: '停车让行' };
+
+  function recordDrive(startingPosition, chooseAction) {
+    const frames = [];
+    let car = startingPosition;
+    let speed = cruiseSpeed;
+    const steps = Math.round(previewSeconds / stepSeconds);
+    for (let step = 0; step <= steps; step += 1) {
+      const seconds = step * stepSeconds;
+      const pedestrian = Math.max(0, (seconds - .42) * .45);
+      const observation = { car, pedestrian };
+      const action = chooseAction(observation, seconds);
+      frames.push({ ...observation, seconds, action });
+
+      const speedDifference = targetSpeeds[action] - speed;
+      speed += Math.sign(speedDifference) * Math.min(Math.abs(speedDifference), .8 * stepSeconds);
+      car += speed * stepSeconds;
+    }
+    return frames;
+  }
+
+  function classifyAction(examples, observation) {
+    let closest = examples[0];
+    let shortest = Infinity;
+    for (const example of examples) {
+      const distance = (example.car - observation.car) ** 2 + .72 * (example.pedestrian - observation.pedestrian) ** 2;
+      if (distance < shortest) {
+        shortest = distance;
+        closest = example;
+      }
+    }
+    return closest.action;
+  }
+
+  function interpolateFrame(frames, time) {
+    const position = Math.min(time / stepSeconds, frames.length - 1);
+    const index = Math.floor(position);
+    const frame = frames[index];
+    const next = frames[index + 1] ?? frame;
+    const progress = position - index;
+    return {
+      action: frame.action,
+      car: frame.car + (next.car - frame.car) * progress,
+      pedestrian: frame.pedestrian + (next.pedestrian - frame.pedestrian) * progress,
+    };
+  }
+
+  window.learningDemos.imitation = (root) => {
+    root.innerHTML = `
+      <p class="lesson-task">先看司机怎么让行，再从更靠近斑马线的位置出发，看看模型怎么开。</p>
+      <div class="learning-stage"><canvas width="720" height="360" role="img" aria-label="车辆从左向右接近斑马线，行人从下向上过街的模拟画面"></canvas></div>
+      <p class="module-note" data-imitation-action>示范路况 · 等待播放</p>
+      <div class="learning-actions">
+        <button type="button" class="primary" data-imitation-demo>播放司机示范</button>
+        <button type="button" class="subtle" data-imitation-test disabled>测试相似路况</button>
+      </div>
+      <p class="lesson-feedback" data-imitation-feedback aria-live="polite">示范记录每一刻的车和行人位置，以及司机当时选择的动作。</p>`;
+
+    const demonstration = recordDrive(.18, (_, seconds) => {
+      if (seconds < .8) return 'cruise';
+      return seconds < 1.55 ? 'slow' : 'stop';
+    });
+    const canvas = root.querySelector('canvas');
+    const action = root.querySelector('[data-imitation-action]');
+    const feedback = root.querySelector('[data-imitation-feedback]');
+    const demoButton = root.querySelector('[data-imitation-demo]');
+    const testButton = root.querySelector('[data-imitation-test]');
+    const motion = window.matchMedia('(prefers-reduced-motion: reduce)');
+    let frameId = 0;
+
+    function display(frame, title) {
+      window.drawLearningRoad(canvas, { ...frame, braking: frame.action !== 'cruise' });
+      const caption = `${title} · ${actionNames[frame.action]}`;
+      if (action.textContent !== caption) action.textContent = caption;
+    }
+
+    function play(frames, title, done) {
+      cancelAnimationFrame(frameId);
+      demoButton.disabled = true;
+      testButton.disabled = true;
+      function finish() {
+        display(frames.at(-1), title);
+        demoButton.disabled = false;
+        testButton.disabled = false;
+        frameId = 0;
+        done();
+      }
+
+      if (motion.matches) {
+        finish();
+        return;
+      }
+      const startedAt = performance.now();
+      function advance(now) {
+        const seconds = (now - startedAt) / 800;
+        if (seconds >= previewSeconds) {
+          finish();
+          return;
+        }
+        display(interpolateFrame(frames, Math.max(0, seconds)), title);
+        frameId = requestAnimationFrame(advance);
+      }
+      display(frames[0], title);
+      frameId = requestAnimationFrame(advance);
+    }
+
+    demoButton.addEventListener('click', () => {
+      feedback.textContent = '观察司机何时减速，何时停车。';
+      play(demonstration, '司机示范', () => {
+        feedback.textContent = '示范看完了。点击测试，模型会找出最接近当前路况的示范记录，照着选动作。';
+      });
+    });
+
+    testButton.addEventListener('click', () => {
+      const test = recordDrive(.28, observation => classifyAction(demonstration, observation));
+      feedback.textContent = '测试车起点更靠近斑马线。观察它什么时候减速。';
+      play(test, '模型试驾', () => {
+        const driverBrake = demonstration.find(frame => frame.action === 'slow').seconds;
+        const modelBrake = test.find(frame => frame.action === 'slow').seconds;
+        feedback.textContent = `示范司机在第 ${driverBrake.toFixed(2)} 秒减速。简化模型在第 ${modelBrake.toFixed(2)} 秒就减速，最后也停在横道前。`;
+      });
+    });
+
+    window.drawLearningRoad(canvas, demonstration[0]);
+    return () => cancelAnimationFrame(frameId);
+  };
+})();
+
+(() => {
+  'use strict';
+
+  const actions = [
+    { id: 'keep', title: '保持车速', label: '原速', stopTime: 0, comfortDeduction: 0 },
+    { id: 'hard', title: '立即急刹', label: '急刹', stopTime: 0.42, comfortDeduction: 4 },
+    { id: 'smooth', title: '平稳停车', label: '平稳停车', stopTime: 0.98, comfortDeduction: 0 },
+  ];
+
+  const startingPosition = 0.22;
+  const startingSpeed = 0.76;
+  const crosswalkEdge = 0.68;
+  const carHalfLength = 0.05;
+
+  function trialState(action, progress) {
+    const endTime = action.stopTime ? 1 : (0.64 - startingPosition) / startingSpeed;
+    const time = progress * endTime;
+    let travel = startingSpeed * time;
+
+    if (action.stopTime) {
+      const brakingTime = Math.min(time, action.stopTime);
+      travel = startingSpeed * brakingTime * (1 - brakingTime / (2 * action.stopTime));
+    }
+
+    return {
+      car: startingPosition + travel,
+      pedestrian: 0.10 + 0.60 * time,
+      braking: action.stopTime > 0 && time > 0,
+    };
+  }
+
+  function trialReward(action, state) {
+    if (state.car + carHalfLength >= crosswalkEdge && state.pedestrian < 0.60) {
+      return { value: -10, explanation: '行人还在车道内，车仍以原速逼近横道，扣 10 分。' };
+    }
+    if (action.comfortDeduction) {
+      return { value: 5 - action.comfortDeduction, explanation: '停车留出过街空间得 5 分。本场景有足够距离减速，额外的急刹扣 4 分。' };
+    }
+    return { value: 5, explanation: '车辆平稳停在横道前，给行人留出过街空间，得 5 分。' };
+  }
+
+  function signedScore(value) {
+    return `${value > 0 ? '+' : ''}${value.toFixed(Number.isInteger(value) ? 0 : 1)}`;
+  }
+
+  window.learningDemos.reinforcement = root => {
+    root.innerHTML = `
+      <p class="lesson-task">行人已踏上横道，车还有足够距离减速。试一种动作，看看小车下一轮会怎么选。</p>
+      <div class="learning-stage"><canvas width="720" height="360" role="img" aria-label="行人过街，蓝色小车正驶向横道"></canvas></div>
+      <div class="segment-set learning-actions" role="group" aria-label="试跑动作">
+        ${actions.map(action => `<button type="button" data-rl-action="${action.id}" aria-pressed="false">${action.title}</button>`).join('')}
+      </div>
+      <div class="lesson-feedback" role="status" aria-live="polite" aria-atomic="true">
+        <p><strong data-rl-round>还没试跑</strong> <strong data-rl-score></strong></p>
+        <p data-rl-reason hidden></p>
+        <p data-rl-preference>小车目前还没有选择依据。</p>
+      </div>
+      <div class="learning-actions" role="group" aria-label="学习操作">
+        <button type="button" class="primary" data-rl-auto>让小车选择</button>
+        <button type="button" class="subtle" data-rl-reset>重置</button>
+      </div>
+      <div>
+        <p class="module-label">各动作的平均得分</p>
+        <dl class="module-metrics" aria-label="各动作的平均得分">
+          ${actions.map(action => `<div><dt>${action.label}</dt><dd data-rl-estimate="${action.id}">—</dd></div>`).join('')}
+        </dl>
+      </div>
+      <details class="module-details">
+        <summary>小车如何用这些分数学习</summary>
+        <p class="module-note">每次回到同一个起点，小车用本轮奖励更新这个动作的平均得分。自动试跑会先尝试未知动作，再选已试动作中平均得分最高的一个。分数采用本页的教学规则。</p>
+      </details>`;
+
+    const canvas = root.querySelector('canvas');
+    const actionButtons = [...root.querySelectorAll('[data-rl-action]')];
+    const estimateNodes = [...root.querySelectorAll('[data-rl-estimate]')];
+    const roundNode = root.querySelector('[data-rl-round]');
+    const scoreNode = root.querySelector('[data-rl-score]');
+    const reasonNode = root.querySelector('[data-rl-reason]');
+    const preferenceNode = root.querySelector('[data-rl-preference]');
+    const autoButton = root.querySelector('[data-rl-auto]');
+    const resetButton = root.querySelector('[data-rl-reset]');
+    const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+    const estimates = actions.map(() => ({ count: 0, mean: 0 }));
+
+    let frame = 0;
+    let round = 0;
+    let running = false;
+
+    function bestTriedAction() {
+      let best = -1;
+      estimates.forEach((estimate, i) => {
+        if (estimate.count && (best === -1 || estimate.mean > estimates[best].mean)) best = i;
+      });
+      return best;
+    }
+
+    function showEstimates() {
+      estimateNodes.forEach((node, i) => {
+        const estimate = estimates[i];
+        node.textContent = estimate.count ? signedScore(estimate.mean) : '—';
+        node.setAttribute('aria-label', estimate.count ? `已试 ${estimate.count} 次，平均 ${node.textContent} 分` : '尚未试跑');
+      });
+      const preferred = bestTriedAction();
+      preferenceNode.textContent = preferred < 0
+        ? '小车目前还没有选择依据。'
+        : `已尝试的动作里，小车目前倾向「${actions[preferred].title}」。`;
+    }
+
+    function setRunning(active) {
+      running = active;
+      actionButtons.forEach(button => { button.disabled = active; });
+      autoButton.disabled = active;
+    }
+
+    function finish(index, automaticReason) {
+      const action = actions[index];
+      const state = trialState(action, 1);
+      const reward = trialReward(action, state);
+      const estimate = estimates[index];
+      estimate.count += 1;
+      estimate.mean += (reward.value - estimate.mean) / estimate.count;
+      round += 1;
+
+      window.drawLearningRoad(canvas, state);
+      canvas.setAttribute('aria-label', `小车选择${action.title}。${reward.explanation}`);
+      roundNode.textContent = `第 ${round} 轮${automaticReason}`;
+      scoreNode.textContent = `${signedScore(reward.value)} 分`;
+      reasonNode.textContent = reward.explanation;
+      showEstimates();
+      setRunning(false);
+    }
+
+    function run(index, automaticReason = '') {
+      if (running) return;
+      const action = actions[index];
+      setRunning(true);
+      actionButtons.forEach((button, i) => button.setAttribute('aria-pressed', String(i === index)));
+      roundNode.textContent = `第 ${round + 1} 轮试跑中`;
+      scoreNode.textContent = '';
+      reasonNode.hidden = false;
+      reasonNode.textContent = `小车正在执行「${action.title}」。`;
+      canvas.setAttribute('aria-label', `小车正在执行${action.title}`);
+      if (reducedMotion.matches) {
+        finish(index, automaticReason);
+        return;
+      }
+
+      const startedAt = performance.now();
+      function animate(now) {
+        const progress = Math.min(1, (now - startedAt) / 900);
+        if (progress === 1) {
+          frame = 0;
+          finish(index, automaticReason);
+        } else {
+          window.drawLearningRoad(canvas, trialState(action, progress));
+          frame = requestAnimationFrame(animate);
+        }
+      }
+
+      window.drawLearningRoad(canvas, trialState(action, 0));
+      frame = requestAnimationFrame(animate);
+    }
+
+    function reset() {
+      cancelAnimationFrame(frame);
+      frame = 0;
+      round = 0;
+      estimates.forEach(estimate => { estimate.count = 0; estimate.mean = 0; });
+      actionButtons.forEach(button => button.setAttribute('aria-pressed', 'false'));
+      setRunning(false);
+      roundNode.textContent = '还没试跑';
+      scoreNode.textContent = '';
+      reasonNode.hidden = true;
+      canvas.setAttribute('aria-label', '行人过街，蓝色小车正驶向横道');
+      window.drawLearningRoad(canvas, trialState(actions[0], 0));
+      showEstimates();
+    }
+
+    actionButtons.forEach((button, index) => button.addEventListener('click', () => run(index)));
+    autoButton.addEventListener('click', () => {
+      const untried = estimates.findIndex(estimate => !estimate.count);
+      if (untried >= 0) run(untried, ' · 尝试新动作');
+      else run(bestTriedAction(), ' · 按经验选择');
+    });
+    resetButton.addEventListener('click', reset);
+    reset();
+
+    return () => cancelAnimationFrame(frame);
+  };
+})();
+
+(() => {
+  'use strict';
+
   const lessons = [
     {
       title: '监督学习',
-      idea: '先给出带答案的例子，让模型从许多例子中学会识别相似的新目标。',
-      prompt: '你来给画面中的目标做标注。一个人正从斑马线左侧步行过街，该标成什么？',
-      options: ['行人', '车辆', '路面'],
-      answer: 0,
-      feedback: '标注者把这个目标标为“行人”。整理大量标注图像后，可以用它们训练模型，再用另外的图像评估模型能否识别新场景。',
-      source: ['Cityscapes 数据集 · 城市道路图像标注', 'https://www.cityscapes-dataset.com/dataset-overview/']
+      demo: 'supervised',
+      idea: '给样本标上类别，模型就能从有答案的例子中找规律。测试时用另一组画面，看看它能不能识别没见过的目标。',
+      sources: [
+        ['Cityscapes 道路图像标注数据集', 'https://www.cityscapes-dataset.com/dataset-overview/'],
+        ['Code.org 标注与测试活动', 'https://studio.code.org/courses/oceans/units/1/lessons/1/levels/2?lang=en-US'],
+      ],
     },
     {
       title: '模仿学习',
-      idea: '让模型学习示范者在各种场景下怎样驾驶。',
-      prompt: '示范记录里，前车亮起刹车灯并减速，示范司机松开加速踏板并减速。相似场景下，你会选哪项操作作为示范答案？',
-      options: ['加速接近', '平稳减速', '保持油门'],
-      answer: 1,
-      feedback: '这段示范给出的动作是平稳减速。真实研究会给模型多种场景的示范，还要考虑模型驶到示范中很少见的位置时，能否恢复到合理路线。',
-      source: ['ChauffeurNet · 模仿驾驶示范的研究', 'https://arxiv.org/abs/1812.03079']
+      demo: 'imitation',
+      idea: '把司机看到的路况和实际采取的动作配成一组组示范。这样，模型遇到类似路况时，就有示范动作可以参考。',
+      sources: [
+        ['MIT 讲义 · 从观察和动作记录中学习', 'https://underactuated.mit.edu/imitation.html'],
+        ['Waymo ChauffeurNet 研究动图', 'https://sites.google.com/view/waymo-learn-to-drive/'],
+      ],
     },
     {
       title: '强化学习',
-      idea: '让系统在环境里尝试动作，再根据获得的反馈学习怎样选择。',
-      prompt: '仿真车前方有足够减速距离，此时行人已踏上斑马线。教学规则会奖励安全停车，也会扣除不必要的急刹分数。你选择哪种动作？',
-      options: ['继续行驶', '立即急刹', '平稳减速停车'],
-      answer: 2,
-      rewards: [-10, 1, 5],
-      feedback: [
-        '未给行人留出安全通行空间，本次扣分。',
-        '车辆停下了，但在题设有足够距离的情况下，急刹会被扣掉部分分数。',
-        '车辆安全停在斑马线前，动作也更平稳，得到本轮最高分。'
+      demo: 'reinforcement',
+      idea: '车辆尝试一个动作，环境按结果给出奖励。把每次得分带入下一轮，车辆就能逐步调整对不同动作的偏好。',
+      sources: [
+        ['Chae 等的强化学习制动仿真研究', 'https://arxiv.org/abs/1702.02302'],
+        ['REINFORCEjs 网格强化学习演示', 'https://www-cs-faculty.stanford.edu/people/karpathy/reinforcejs/gridworld_td.html'],
       ],
-      source: ['Chae 等 · 强化学习制动仿真研究', 'https://arxiv.org/abs/1702.02302']
-    }
+    },
   ];
 
   function renderLearning(root) {
     root.innerHTML = `
-      <div class="module-grid">
-        <section class="module-panel module-wide">
-          <div class="segment-set" aria-label="选择一种学习方式">
-            ${lessons.map((lesson, i) => `<button type="button" data-lesson="${i}" aria-pressed="${i === 0}">${lesson.title}</button>`).join('')}
-          </div>
-          <div class="lesson-body" data-lesson-body></div>
-          <p class="module-note">这些题目展示三种学习方式的基本思路。强化学习得分采用本页自定规则。</p>
-        </section>
-      </div>`;
+      <section class="module-panel learning-panel" aria-label="学习机制实验">
+        <div class="segment-set learning-tabs" role="group" aria-label="选择一种学习方式">
+          ${lessons.map((lesson, i) => `<button type="button" data-lesson="${i}" aria-pressed="${i === 0}">${lesson.title}</button>`).join('')}
+        </div>
+        <div class="lesson-body" data-lesson-body></div>
+      </section>`;
 
     const body = root.querySelector('[data-lesson-body]');
     const tabs = Array.from(root.querySelectorAll('[data-lesson]'));
+    let active = -1;
+    let dispose;
 
     function showLesson(index) {
+      if (index === active) return;
+      dispose?.();
+      active = index;
       const lesson = lessons[index];
       tabs.forEach((tab, i) => tab.setAttribute('aria-pressed', String(i === index)));
       body.innerHTML = `
-        <h3>${lesson.title}</h3>
-        <p>${lesson.idea}</p>
-        <p>${lesson.prompt}</p>
-        <div class="segment-set" aria-label="选择一个答案">
-          ${lesson.options.map((option, i) => `<button type="button" data-choice="${i}" aria-pressed="false">${option}</button>`).join('')}
-        </div>
-        <p class="module-note" aria-live="polite" aria-atomic="true"></p>
-        <p class="module-source"><a href="${lesson.source[1]}" target="_blank" rel="noopener noreferrer">${lesson.source[0]}</a></p>`;
-      const choices = Array.from(body.querySelectorAll('[data-choice]'));
-      const feedback = body.querySelector('[aria-live]');
-      choices.forEach((choice, i) => {
-        choice.addEventListener('click', () => {
-          choices.forEach((button, j) => button.setAttribute('aria-pressed', String(i === j)));
-          if (lesson.rewards) {
-            const reward = lesson.rewards[i];
-            feedback.textContent = `本次奖励 ${reward > 0 ? '+' : ''}${reward}。 ${lesson.feedback[i]}`;
-            return;
-          }
-          const result = i === lesson.answer ? '选对了。' : `你选了“${lesson.options[i]}”。`;
-          feedback.textContent = `${result}${lesson.feedback}`;
-        });
-      });
+        <div class="learning-demo"></div>
+        <details class="module-details learning-sources">
+          <summary>原理与资料来源</summary>
+          <p class="module-note">${lesson.idea}</p>
+          ${lesson.sources.map(([name, link]) => `<p class="module-source"><a href="${link}" target="_blank" rel="noopener noreferrer">${name}</a></p>`).join('')}
+        </details>`;
+      dispose = window.learningDemos[lesson.demo](body.querySelector('.learning-demo'));
     }
 
     tabs.forEach((tab, i) => tab.addEventListener('click', () => showLesson(i)));
     showLesson(0);
+    return () => dispose?.();
   }
 
   const questions = [
