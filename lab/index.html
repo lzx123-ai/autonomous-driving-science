@@ -130,27 +130,91 @@ button[aria-disabled="true"] { cursor: default; }
 .metrics .decision-metric strong { font-size: .84rem; color: var(--blue); }
 .lab-cta { display: flex; flex: none; margin: .55rem .46rem 0; padding-inline: .26rem; font-size: .84rem; }
 
-.sideways-layout .lab, .sideways-layout .placeholder {
+.sideways-layout .lab, .sideways-layout .module-shell {
   position: fixed; top: 0; left: 0; overflow: auto;
   width: var(--turned-width, 100vh); height: var(--turned-height, 100vw); min-height: 0;
   transform-origin: top left;
   transform: translateX(var(--turned-height, 100vw)) rotate(90deg);
 }
-.sideways-layout.reverse-landscape .lab, .sideways-layout.reverse-landscape .placeholder {
+.sideways-layout.reverse-landscape .lab, .sideways-layout.reverse-landscape .module-shell {
   transform: translateY(var(--turned-width, 100vh)) rotate(-90deg);
 }
 .sideways-layout .lab-header { padding-block: 0; padding-inline: max(14px, env(safe-area-inset-top), env(safe-area-inset-bottom)); }
 .sideways-layout .dashboard { height: calc(var(--turned-height, 100vw) - 49px); padding-inline: max(12px, env(safe-area-inset-top), env(safe-area-inset-bottom)); padding-bottom: 12px; }
 
-.placeholder {
-  background: radial-gradient(ellipse at 20% 30%, #13283b, transparent 65%), var(--bg);
+.module-shell { background: radial-gradient(ellipse at 28% 0%, #13283b, transparent 58%), var(--bg); }
+.module-shell .lab-header { position: sticky; z-index: 2; top: 0; }
+.module-content {
+  width: min(100%, 1050px); margin-inline: auto;
+  padding: 12px max(12px, env(safe-area-inset-right)) max(24px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left));
+  display: grid; gap: 12px;
 }
-.placeholder-content {
-  width: min(100%, 720px); margin-inline: auto; padding: clamp(34px, 10vh, 92px) max(26px, env(safe-area-inset-right)) 35px max(26px, env(safe-area-inset-left));
+.sideways-layout .module-content { padding-inline: max(12px, env(safe-area-inset-top), env(safe-area-inset-bottom)); }
+.is-reading .module-content { width: min(100%, 760px); }
+.module-content > *, .module-grid > *, .module-metrics > div { min-width: 0; }
+.module-grid { display: grid; gap: 12px; align-items: start; }
+.module-grid > .module-wide { grid-column: 1 / -1; }
+.module-panel {
+  display: grid; gap: .7rem; align-content: start;
+  padding: clamp(12px, 2vw, 18px); background: var(--panel); border: 1px solid var(--edge); border-radius: 11px;
+  overflow-wrap: anywhere;
 }
-.placeholder-group { color: var(--blue); font-size: .82rem; margin-bottom: .55rem; }
-.placeholder h1 { font-size: clamp(1.9rem, 7vw, 4rem); line-height: 1.18; }
-#placeholder-status { color: var(--dim); margin: .85rem 0 1.4rem; }
+.module-panel h2 { font-size: 1.03rem; line-height: 1.35; }
+.module-panel h3 { font-size: .96rem; margin: 0; }
+.module-panel fieldset { margin: 0; min-width: 0; padding: .65rem; border: 1px solid var(--edge); border-radius: 8px; }
+.module-panel input[type="search"], .module-panel select {
+  width: 100%; min-height: 44px; padding: .42rem .65rem; border: 1px solid #4b647e; border-radius: 7px;
+  background: #081321; color: var(--ink); font: inherit;
+}
+.module-panel input[type="range"] { width: 100%; min-height: 34px; accent-color: var(--bright); }
+.module-label { color: var(--blue); font-size: .82rem; font-weight: 750; }
+.module-stage { height: 198px; margin: 0; overflow: hidden; border: 1px solid #30485e; border-radius: 8px; background: #081321; }
+.module-stage canvas { display: block; width: 100%; height: 100%; }
+.segment-set, .module-actions { display: flex; flex-wrap: wrap; gap: .4rem; align-items: center; }
+.segment-set button { padding: .42rem .62rem; border: 1px solid #3c526b; background: #0b1624; border-radius: 7px; font-size: .85rem; }
+.module-content .segment-set button, .module-content button[aria-pressed] { min-height: 44px; }
+.module-content button[aria-pressed="true"] { background: #1f3d54; border-color: #8dd4f4; color: #e7f9ff; }
+.module-metrics { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 86px), 1fr)); gap: .4rem; }
+.module-metrics > div { padding: .45rem .55rem; background: #091422; border: 1px solid var(--edge); border-radius: 7px; }
+.module-metrics dt { color: var(--dim); font-size: .78rem; }
+.module-metrics dd { color: #e0f5ff; font-weight: 760; font-variant-numeric: tabular-nums; }
+.module-details { border-top: 1px solid var(--edge); padding-block: .5rem 0; }
+.module-details summary { cursor: pointer; color: var(--blue); padding: .3rem 0; }
+.module-details p + p { margin-top: .5rem; }
+.module-note, .module-source { color: #b9cadd; font-size: .84rem; line-height: 1.55; }
+.module-source a, .module-panel p a, .module-details a, .module-panel li a { color: var(--blue); text-decoration: underline; text-underline-offset: .18em; }
+.module-panel ol, .module-panel ul { margin: 0; padding-inline-start: 1.2em; }
+.module-panel [role="status"] { color: #d1ebfa; }
+.module-panel .module-note[role="status"] { font-size: .9rem; }
+.lesson-body, [data-question] { display: grid; gap: .65rem; }
+[data-question] fieldset label { display: flex; gap: .45rem; align-items: center; min-height: 44px; cursor: pointer; }
+[data-question] fieldset input { margin: 0; accent-color: var(--bright); }
+@media (orientation: landscape) and (min-width: 500px) {
+  .module-grid { grid-template-columns: minmax(0, 1.5fr) minmax(210px, 1fr); }
+  .is-reading .module-grid { grid-template-columns: 1fr; }
+}
+.sideways-layout .module-grid { grid-template-columns: minmax(0, 1.5fr) minmax(195px, 1fr); }
+
+.anatomy-figure { margin: 0; display: grid; gap: .45rem; }
+.anatomy-photo { position: relative; overflow: hidden; isolation: isolate; border-radius: 8px; }
+.anatomy-photo img { display: block; width: 100%; height: auto; }
+.module-content .anatomy-pin[aria-pressed] {
+  position: absolute; inset: var(--y) auto auto var(--x); transform: translate(-50%, -50%);
+  width: 44px; min-height: 44px; padding: 0; display: grid; place-items: center;
+  background: transparent; border: 0; border-radius: 50%; color: #eaf9ff;
+}
+.anatomy-pin span { width: 25px; height: 25px; display: grid; place-items: center; background: #0b2136; border: 1px solid #8ed8fd; border-radius: 50%; font-size: .75rem; font-weight: 750; }
+.anatomy-pin[aria-pressed="true"] span { background: #b1edff; color: #0a2134; box-shadow: 0 0 0 4px #b1edff50; }
+.anatomy-parts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .4rem; }
+.anatomy-parts button { padding-inline: .25rem; }
+.anatomy-explanation { min-height: 6.5rem; display: grid; gap: .4rem; align-content: start; }
+.validation-tracks { display: grid; gap: .85rem; }
+.validation-track { display: grid; gap: .4rem; }
+.validation-road { position: relative; height: 36px; border: 1px solid #30485e; border-radius: 6px; background: #101e2c; }
+.validation-road::before { content: ""; position: absolute; left: 0; right: 0; top: 50%; border-top: 1px dashed #547089; }
+.validation-pedestrian { position: absolute; left: 84%; top: 50%; width: 10px; height: 10px; background: #ffd274; border-radius: 50%; transform: translate(-50%, -50%); }
+.validation-car { position: absolute; left: var(--position, 14%); top: 50%; width: 26px; height: 13px; background: #79d8fc; border-radius: 4px; transform: translate(-50%, -50%); }
+@media (prefers-reduced-motion: no-preference) { .validation-car { transition: left .28s ease; } }
 
 .rotation-overlay {
   position: fixed; inset: 0; z-index: 5;
@@ -264,17 +328,12 @@ button[aria-disabled="true"] { cursor: default; }
     </div>
   </section>
 
-  <section id="placeholder-view" class="view placeholder" aria-labelledby="placeholder-title" hidden>
+  <section id="module-view" class="view module-shell" aria-labelledby="module-title" hidden>
     <header class="lab-header">
-      <div class="lab-brand"><span class="mark" aria-hidden="true"><i></i></span><span class="identity">自动驾驶科普实验室</span></div>
-      <a class="subtle header-link" href="#/">返回首页</a>
+      <div class="lab-brand"><span class="mark" aria-hidden="true"><i></i></span><h1 id="module-title" tabindex="-1"></h1></div>
+      <a class="subtle header-link" id="back-to-lab" href="#/lab">返回控制中心</a>
     </header>
-    <div class="placeholder-content">
-      <p class="placeholder-group" id="placeholder-group"></p>
-      <h1 id="placeholder-title" tabindex="-1"></h1>
-      <p id="placeholder-status">这个模块正在制作中。</p>
-      <a class="primary" id="back-to-lab" href="#/lab">返回控制中心</a>
-    </div>
+    <main id="module-content" class="module-content"></main>
   </section>
 
   <section id="rotation-prompt" class="rotation-overlay" aria-labelledby="rotation-title" aria-describedby="rotation-copy" hidden>
@@ -670,7 +729,7 @@ button[aria-disabled="true"] { cursor: default; }
 
   window.createGravityOrientation = ({ onChange }) => {
     const motionEventType = window.DeviceMotionEvent;
-    const available = window.isSecureContext && typeof motionEventType === 'function';
+    const available = window.isSecureContext === true && typeof motionEventType === 'function';
     const needsPermission = available && typeof motionEventType.requestPermission === 'function';
     let granted = !needsPermission;
     let permissionRequest = null;
@@ -734,6 +793,1292 @@ button[aria-disabled="true"] { cursor: default; }
   };
 })();
 </script>
+  <script>window.labModules = Object.create(null);
+(() => {
+  'use strict';
+
+  const parts = [
+    { name: '激光雷达', x: 51.2, y: 20.3, detail: '发出激光并计时，得到物体的距离和轮廓。画面里一堆空间里的测量点，就是常说的「点云」。' },
+    { name: '前视摄像头', x: 58.5, y: 31.4, detail: '像手机相机一样拍摄画面，为识别交通灯、车道线和行人提供信息。照明、眩光和遮挡都会影响画面。' },
+    { name: '毫米波雷达', x: 92, y: 76, detail: '利用无线电波回波测距离，也能估计物体正在靠近还是远离。它通常不提供交通灯颜色等图像细节。' },
+    { name: '超声波传感器', x: 81.8, y: 71.9, detail: '利用声波回波探测近处障碍。低速泊车时，可辅助判断保险杠附近还有多少空间。' },
+    { name: '车载计算平台', x: 63.4, y: 40, detail: '汇总传感器和车辆状态信息，运行感知、预测与规划等程序，并把计划转成车辆可执行的指令。标记指向示意区域。' },
+    { name: '卫星与惯性定位', x: 31, y: 16.5, detail: '卫星定位提供位置参考，惯性测量单元记录加速和转动。两类信息常结合使用，帮助车辆估计自身位置和朝向。' },
+    { name: '转向机构', x: 58.5, y: 62.8, detail: '调节前轮转角，让车沿规划的路线行驶。控制系统会根据车辆实际走的位置修正指令。' },
+    { name: '制动机构', x: 60.7, y: 77, detail: '执行减速或停车指令。刹停距离会受到车速、轮胎抓地、路面和系统响应时间等因素的影响。' },
+  ];
+
+  window.labModules.anatomy = {
+    render(root) {
+      root.innerHTML = `<div class="module-grid">
+        <section class="module-panel" aria-labelledby="anatomy-photo-title">
+          <h2 id="anatomy-photo-title">在车身上找到八类硬件</h2>
+          <figure class="anatomy-figure">
+            <div class="anatomy-photo">
+              <img src="data:image/webp;base64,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" width="1050" height="700" alt="银灰色概念车斜前方视角，车顶有激光雷达，车身有八个可点击标记。">
+              ${parts.map((part, i) => `<button type="button" class="anatomy-pin" aria-label="${part.name}" aria-pressed="false" data-part="${i}" style="--x:${part.x}%;--y:${part.y}%"><span aria-hidden="true">${i + 1}</span></button>`).join('')}
+            </div>
+            <figcaption class="module-note">AI 生成的概念车示意图。不同车型的传感器数量和安装位置会有差异。</figcaption>
+          </figure>
+        </section>
+        <section class="module-panel" aria-labelledby="anatomy-list-title">
+          <h2 id="anatomy-list-title">点编号或选部件</h2>
+          <div class="anatomy-explanation" aria-live="polite"><h3 id="part-title"></h3><p id="part-description"></p></div>
+          <div class="anatomy-parts" role="group" aria-label="硬件列表">
+            ${parts.map((part, i) => `<button type="button" class="control-button" aria-pressed="false" data-part="${i}">${i + 1} ${part.name}</button>`).join('')}
+          </div>
+          <nav class="module-actions" aria-label="相关模块">
+            <a class="subtle" href="#/lab/perception">体验环境感知</a><a class="subtle" href="#/lab/planning">体验规划与控制</a>
+          </nav>
+          <p class="module-source">资料来源 <a href="https://arxiv.org/abs/1901.04407" target="_blank" rel="noopener noreferrer">Badue 等《自驾汽车技术综述》</a></p>
+        </section>
+      </div>`;
+      const buttons = [...root.querySelectorAll('[data-part]')];
+      const name = root.querySelector('#part-title');
+      const description = root.querySelector('#part-description');
+      function selectPart(index) {
+        const part = parts[index];
+        buttons.forEach(button => button.setAttribute('aria-pressed', String(Number(button.dataset.part) === index)));
+        name.textContent = part.name;
+        description.textContent = part.detail;
+      }
+      buttons.forEach(button => button.addEventListener('click', () => selectPart(Number(button.dataset.part))));
+      selectPart(0);
+    },
+  };
+
+  window.labModules.validation = {
+    render(root) {
+      root.innerHTML = `<div class="module-grid">
+        <section class="module-panel" aria-labelledby="validation-compare">
+          <h2 id="validation-compare">同一个行人横穿场景</h2>
+          <p class="module-note">先播放原记录，再让测试中的车提前减速，比较两种测试在同一时刻的结果。</p>
+          <div class="validation-tracks" aria-live="polite">
+            <div class="validation-track">
+              <h3>开环回放</h3>
+              <div class="validation-road" aria-hidden="true"><i class="validation-pedestrian"></i><i class="validation-car" data-track="replay"></i></div>
+              <p class="module-note" data-outcome="replay"></p>
+            </div>
+            <div class="validation-track">
+              <h3>闭环仿真</h3>
+              <div class="validation-road" aria-hidden="true"><i class="validation-pedestrian"></i><i class="validation-car" data-track="feedback"></i></div>
+              <p class="module-note" data-outcome="feedback"></p>
+            </div>
+          </div>
+          <div class="module-actions" role="group" aria-label="选择测试操作">
+            <button type="button" class="control-button" data-validation="replay" aria-pressed="true">播放原记录</button>
+            <button type="button" class="control-button" data-validation="feedback" aria-pressed="false">提前减速</button>
+          </div>
+          <p class="module-note">蓝色为演示车辆，黄色为行人。位置用于教学示意。</p>
+        </section>
+        <section class="module-panel" aria-labelledby="validation-steps">
+          <h2 id="validation-steps">一辆车怎样接受测试</h2>
+          <ol>
+            <li><strong>仿真</strong>。用可重复的虚拟场景比较不同算法。</li>
+            <li><strong>封闭场地</strong>。借助假人等目标，按规定条件测试实车反应。</li>
+            <li><strong>开放道路</strong>。在合规条件下观察真实交通中的系统表现。</li>
+          </ol>
+          <details class="module-details">
+            <summary>查看中保研实测案例</summary>
+            <p>中保研公布的理想 i6（2025 年款）结果中，自动紧急制动对弱势道路使用者的分项为 18/18。这个结果对应规程指定的目标、速度和场景。评测结果表未说明车型使用何种识别模型。</p>
+            <p class="module-source"><a href="https://www.ciasi.org.cn/uploads/push/3aef2a5b9a3841ad8f9478c4b0d2bf20.pdf?v=1.11#page=14" target="_blank" rel="noopener noreferrer">中保研评测结果第 14 页</a></p>
+          </details>
+          <p class="module-source">测试方式参考 <a href="https://arxiv.org/abs/2403.04133" target="_blank" rel="noopener noreferrer">nuPlan 闭环规划基准论文</a></p>
+        </section>
+      </div>`;
+      const buttons = [...root.querySelectorAll('[data-validation]')];
+      const replayCar = root.querySelector('[data-track="replay"]');
+      const feedbackCar = root.querySelector('[data-track="feedback"]');
+      const replayOutcome = root.querySelector('[data-outcome="replay"]');
+      const feedbackOutcome = root.querySelector('[data-outcome="feedback"]');
+      function compare(preemptiveBraking) {
+        buttons.forEach(button => button.setAttribute('aria-pressed', String((button.dataset.validation === 'feedback') === preemptiveBraking)));
+        replayCar.style.setProperty('--position', '71%');
+        feedbackCar.style.setProperty('--position', preemptiveBraking ? '44%' : '71%');
+        replayOutcome.textContent = preemptiveBraking ? '可以评估减速指令，记录里的车仍沿原路线行驶。' : '车辆沿采集到的轨迹驶近行人。';
+        feedbackOutcome.textContent = preemptiveBraking ? '减速指令改变了后续车位，同一时刻离行人更远。' : '继续按原先的指令驾驶，车辆驶近行人。';
+      }
+      buttons.forEach(button => button.addEventListener('click', () => compare(button.dataset.validation === 'feedback')));
+      compare(false);
+    },
+  };
+})();
+
+(() => {
+  const COLOURS = {
+    cyan: '#72dffd',
+    green: '#68e8a1',
+    purple: '#c5b4ff',
+    gold: '#ffcf7c',
+    light: '#e6f0fa',
+    muted: '#7893ad',
+  };
+
+  function drawLine(ctx, points, colour, width = 1, dash = []) {
+    ctx.save();
+    ctx.strokeStyle = colour;
+    ctx.lineWidth = width;
+    ctx.lineJoin = 'round';
+    ctx.lineCap = 'round';
+    ctx.setLineDash(dash);
+    ctx.beginPath();
+    points.forEach(([x, y], index) => index ? ctx.lineTo(x, y) : ctx.moveTo(x, y));
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  function dot(ctx, x, y, radius, colour) {
+    ctx.beginPath();
+    ctx.arc(x, y, radius, 0, 2 * Math.PI);
+    ctx.fillStyle = colour;
+    ctx.fill();
+  }
+
+  function label(ctx, word, x, y, colour = COLOURS.light) {
+    ctx.font = '600 12px system-ui, sans-serif';
+    ctx.fillStyle = colour;
+    ctx.fillText(word, x, y);
+  }
+
+  function road(ctx) {
+    ctx.fillStyle = '#17283e';
+    ctx.fillRect(0, 0, 420, 220);
+    ctx.fillStyle = '#0e192b';
+    ctx.fillRect(0, 57, 420, 114);
+    drawLine(ctx, [[0, 57], [420, 57]], '#526984', 1.4);
+    drawLine(ctx, [[0, 171], [420, 171]], '#526984', 1.4);
+    drawLine(ctx, [[0, 113], [293, 113]], '#607795', 1.3, [12, 12]);
+    drawLine(ctx, [[373, 113], [420, 113]], '#607795', 1.3, [12, 12]);
+    ctx.fillStyle = '#52647a';
+    for (let y = 64; y < 164; y += 14) ctx.fillRect(304, y, 57, 6);
+    label(ctx, '人行横道', 304, 193, COLOURS.muted);
+  }
+
+  function car(ctx, x, y, width, height, colour) {
+    ctx.fillStyle = colour;
+    ctx.fillRect(x, y, width, height);
+    ctx.fillStyle = '#26364a';
+    ctx.fillRect(x + width * 0.56, y + 3, width * 0.17, height - 6);
+    ctx.fillStyle = '#fce1a6';
+    ctx.fillRect(x + width - 4, y + 3, 3, 4);
+    ctx.fillRect(x + width - 4, y + height - 7, 3, 4);
+  }
+
+  function pedestrian(ctx, x, y, colour = COLOURS.gold) {
+    dot(ctx, x, y - 7, 3.8, colour);
+    drawLine(ctx, [[x, y - 2], [x, y + 5], [x - 4, y + 10]], colour, 2);
+    drawLine(ctx, [[x + 4, y + 10], [x, y + 5]], colour, 2);
+    drawLine(ctx, [[x - 5, y + 2], [x + 5, y + 2]], colour, 2);
+  }
+
+  function canvasView(canvas, render) {
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return { draw() {}, dispose() {} };
+
+    function draw() {
+      const width = canvas.clientWidth;
+      const height = canvas.clientHeight;
+      if (!width || !height) return;
+      const ratio = Math.min(window.devicePixelRatio || 1, 2);
+      const pixelWidth = Math.round(width * ratio);
+      const pixelHeight = Math.round(height * ratio);
+      if (canvas.width !== pixelWidth) canvas.width = pixelWidth;
+      if (canvas.height !== pixelHeight) canvas.height = pixelHeight;
+      ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
+      ctx.fillStyle = '#0e192b';
+      ctx.fillRect(0, 0, width, height);
+
+      const scale = Math.min(width / 420, height / 220);
+      ctx.save();
+      ctx.translate((width - 420 * scale) / 2, (height - 220 * scale) / 2);
+      ctx.scale(scale, scale);
+      ctx.beginPath();
+      ctx.rect(0, 0, 420, 220);
+      ctx.clip();
+      render(ctx);
+      ctx.restore();
+    }
+
+    const observer = typeof ResizeObserver === 'function' ? new ResizeObserver(draw) : null;
+    if (observer) observer.observe(canvas);
+    window.addEventListener('resize', draw);
+
+    return {
+      draw,
+      dispose() {
+        observer?.disconnect();
+        window.removeEventListener('resize', draw);
+      },
+    };
+  }
+
+  function selectButtonGroup(root, attribute, onSelect) {
+    const buttons = root.querySelectorAll(`[${attribute}]`);
+    buttons.forEach((button) => {
+      button.addEventListener('click', () => {
+        buttons.forEach((item) => item.setAttribute('aria-pressed', String(item === button)));
+        onSelect(button.getAttribute(attribute));
+      });
+    });
+  }
+
+  const SENSORS = {
+    camera: { name: '摄像头', cue: '颜色、纹理和轮廓', clear: '能利用衣着、路面标线等外观线索。', night: '光线变暗，行人轮廓更难看清。', fog: '雾让远处轮廓和标线变模糊。' },
+    lidar: { name: '激光雷达', cue: '物体表面的距离点', clear: '距离点列出物体和道路边缘的形状。', night: '主动发射激光，黑暗中仍可测距。', fog: '雾滴会散射激光，部分回波变弱，可能出现杂点。' },
+    radar: { name: '毫米波雷达', cue: '距离和沿雷达方向的相对速度', clear: '回波能提供距离和沿雷达方向的相对速度。', night: '主动发射无线电波，黑暗中仍能测量。', fog: '相比可见光，雾通常对毫米波的影响较小。' },
+    fusion: { name: '多传感器融合', cue: '同时参考外观与测距', clear: '将对准后的外观、距离等线索结合起来。', night: '外观线索变弱时，仍可结合测距线索。', fog: '摄像头与激光雷达容易受影响，可结合毫米波回波判断。' },
+  };
+
+  const WEATHER = { clear: '晴天', night: '夜间', fog: '雾天' };
+  const WALKER = { x: 332, y: 42 };
+  const VAN = { x: 222, y: 67, width: 75, height: 34 };
+
+  function lightFilter(ctx, weather) {
+    if (weather === 'night') {
+      ctx.fillStyle = 'rgba(1, 5, 20, .68)';
+      ctx.fillRect(0, 0, 420, 220);
+      ctx.fillStyle = 'rgba(255, 227, 134, .13)';
+      ctx.beginPath();
+      ctx.moveTo(97, 128);
+      ctx.lineTo(280, 82);
+      ctx.lineTo(280, 180);
+      ctx.lineTo(97, 146);
+      ctx.fill();
+    }
+    if (weather === 'fog') {
+      const gradient = ctx.createLinearGradient(80, 174, 382, 35);
+      gradient.addColorStop(0, 'rgba(187, 208, 226, .12)');
+      gradient.addColorStop(1, 'rgba(187, 208, 226, .63)');
+      ctx.fillStyle = gradient;
+      ctx.fillRect(0, 0, 420, 220);
+    }
+  }
+
+  function pointCloud(ctx, weather, blocked, colour = COLOURS.cyan) {
+    ctx.save();
+    for (let x = 15; x < 420; x += 9) {
+      const behindVan = blocked && x > 257 && x < 383;
+      ctx.globalAlpha = weather === 'fog' ? .34 : .57;
+      if (!behindVan) dot(ctx, x, 57 + Math.sin(x) * 2, 1.4, colour);
+      dot(ctx, x, 171 + Math.sin(x / 3) * 2, 1.4, colour);
+    }
+    for (let x = 20; x <= 70; x += 8) {
+      ctx.globalAlpha = .19;
+      drawLine(ctx, [[92, 135], [390, (x - 20) * 3]], colour);
+    }
+    if (weather === 'fog') {
+      ctx.globalAlpha = .38;
+      for (let n = 0; n < 40; n++) dot(ctx, 117 + n * 47 % 258, 23 + n * 37 % 146, 1, colour);
+    }
+    ctx.globalAlpha = weather === 'fog' ? .62 : 1;
+    if (blocked) {
+      for (let x = VAN.x; x <= VAN.x + VAN.width; x += 7) {
+        dot(ctx, x, VAN.y + VAN.height, 1.7, colour);
+      }
+      for (let y = VAN.y + 5; y < VAN.y + VAN.height; y += 6) dot(ctx, VAN.x, y, 1.7, colour);
+    } else {
+      for (let n = 0; n < 15; n++) dot(ctx, WALKER.x + (n * 7 % 11) - 5, WALKER.y + (n * 5 % 18) - 9, 1.5, colour);
+    }
+    ctx.restore();
+  }
+
+  function radarReturns(ctx, blocked, quiet) {
+    ctx.save();
+    ctx.strokeStyle = COLOURS.green;
+    ctx.lineWidth = 1.3;
+    ctx.setLineDash([4, 5]);
+    ctx.globalAlpha = quiet ? .22 : .42;
+    for (const range of [60, 119, 183, 248]) {
+      ctx.beginPath();
+      ctx.arc(92, 135, range, -.64, .54);
+      ctx.stroke();
+    }
+    ctx.globalAlpha = 1;
+    const targets = blocked ? [[VAN.x, 93]] : [[WALKER.x, WALKER.y]];
+    targets.forEach(([x, y]) => {
+      drawLine(ctx, [[x - 7, y], [x, y - 7], [x + 7, y], [x, y + 7], [x - 7, y]], COLOURS.green, 2);
+      dot(ctx, x, y, 1.8, COLOURS.green);
+    });
+    ctx.restore();
+  }
+
+  function blockedArea(ctx) {
+    ctx.save();
+    ctx.beginPath();
+    ctx.moveTo(VAN.x, VAN.y);
+    ctx.lineTo(372, 0);
+    ctx.lineTo(420, 4);
+    ctx.lineTo(420, 43);
+    ctx.lineTo(VAN.x + VAN.width, VAN.y + VAN.height);
+    ctx.closePath();
+    ctx.fillStyle = 'rgba(255, 207, 124, .09)';
+    ctx.fill();
+    ctx.clip();
+    for (let x = 190; x < 435; x += 12) drawLine(ctx, [[x, 0], [x - 42, 110]], 'rgba(255, 207, 124, .29)');
+    ctx.restore();
+    label(ctx, '遮挡区', 354, 23, COLOURS.gold);
+  }
+
+  function drawPerception(ctx, { sensor, weather, blocked }) {
+    const imagery = sensor === 'camera' || sensor === 'fusion';
+    road(ctx);
+    car(ctx, 49, 125, 47, 21, COLOURS.cyan);
+
+    if (imagery) {
+      if (blocked) car(ctx, VAN.x, VAN.y, VAN.width, VAN.height, '#a9b6c5');
+      else pedestrian(ctx, WALKER.x, WALKER.y);
+      lightFilter(ctx, weather);
+      if (!blocked) {
+        ctx.save();
+        ctx.globalAlpha = weather === 'clear' ? 1 : .62;
+        ctx.strokeStyle = COLOURS.gold;
+        ctx.lineWidth = 1.4;
+        ctx.strokeRect(WALKER.x - 10, WALKER.y - 13, 20, 26);
+        ctx.restore();
+      }
+    }
+    if (sensor === 'lidar' || sensor === 'fusion') pointCloud(ctx, weather, blocked);
+    if (sensor === 'radar' || sensor === 'fusion') radarReturns(ctx, blocked, sensor === 'fusion');
+
+    if (blocked) {
+      if (!imagery) {
+        ctx.strokeStyle = COLOURS.muted;
+        ctx.strokeRect(VAN.x, VAN.y, VAN.width, VAN.height);
+      }
+      blockedArea(ctx);
+      label(ctx, '厢式货车', VAN.x + 8, VAN.y + VAN.height + 14);
+    } else {
+      label(ctx, sensor === 'radar' ? '回波' : '行人线索', WALKER.x + 14, WALKER.y + 3, COLOURS.gold);
+    }
+    label(ctx, '本车', 54, 161, COLOURS.cyan);
+  }
+
+  window.labModules.perception = {
+    render(root) {
+      root.innerHTML = `
+        <div class="module-grid">
+          <section class="module-panel" aria-label="道路演示">
+            <div class="module-stage"><canvas data-perception-view role="img" aria-label="摄像头视图，晴天，行人可见"></canvas></div>
+            <p class="module-note" data-perception-result aria-live="polite"></p>
+          </section>
+          <section class="module-panel" aria-label="感知实验控制">
+            <p class="module-label">切换传感器</p>
+            <div class="segment-set" role="group" aria-label="传感器">
+              <button type="button" data-sensor="camera" aria-pressed="true">摄像头</button>
+              <button type="button" data-sensor="lidar" aria-pressed="false">激光雷达</button>
+              <button type="button" data-sensor="radar" aria-pressed="false">毫米波雷达</button>
+              <button type="button" data-sensor="fusion" aria-pressed="false">融合</button>
+            </div>
+            <p class="module-label">改变道路环境</p>
+            <div class="segment-set" role="group" aria-label="环境">
+              <button type="button" data-weather="clear" aria-pressed="true">晴天</button>
+              <button type="button" data-weather="night" aria-pressed="false">夜间</button>
+              <button type="button" data-weather="fog" aria-pressed="false">雾天</button>
+            </div>
+            <div class="module-actions">
+              <button type="button" class="control-button subtle" data-occlusion aria-pressed="false">加入货车遮挡</button>
+            </div>
+            <dl class="module-metrics">
+              <div><dt>主要线索</dt><dd data-perception-cue></dd></div>
+              <div><dt>行人是否被挡住</dt><dd data-perception-status></dd></div>
+            </dl>
+          </section>
+          <details class="module-panel module-wide module-details">
+            <summary>看懂示意图与资料来源</summary>
+            <p>黄框标出外观线索，蓝点表示测距采样，绿菱形表示雷达回波。车辆可结合多路信息，遇到遮挡仍需为突然出现的行人留出余量。演示以俯视方式画出线索位置，实际读数取决于传感器、距离和环境。</p>
+            <p class="module-source"><a href="https://arxiv.org/abs/1901.04407" target="_blank" rel="noopener noreferrer">Badue 等，自动驾驶汽车技术综述</a></p>
+            <p class="module-source"><a href="https://www.cs.princeton.edu/~fheide/AdverseWeatherFusion/" target="_blank" rel="noopener noreferrer">Bijelic 等，恶劣天气下的传感器融合（CVPR 2020）</a></p>
+          </details>
+        </div>`;
+
+      const state = { sensor: 'camera', weather: 'clear', blocked: false };
+      const canvas = root.querySelector('[data-perception-view]');
+      const result = root.querySelector('[data-perception-result]');
+      const cue = root.querySelector('[data-perception-cue]');
+      const status = root.querySelector('[data-perception-status]');
+      const blocker = root.querySelector('[data-occlusion]');
+      const graphic = canvasView(canvas, (ctx) => drawPerception(ctx, state));
+
+      function update() {
+        const sensor = SENSORS[state.sensor];
+        const visibility = state.blocked ? '货车挡住行人' : '行人在视野内';
+        canvas.setAttribute('aria-label', `${sensor.name}视图，${WEATHER[state.weather]}，${visibility}`);
+        cue.textContent = sensor.cue;
+        status.textContent = visibility;
+        result.textContent = state.blocked
+          ? `${sensor[state.weather]} 图中缺少被挡行人的直接观测，车应减速并留出反应余量。`
+          : sensor[state.weather];
+        blocker.textContent = state.blocked ? '移开遮挡货车' : '加入货车遮挡';
+        blocker.setAttribute('aria-pressed', String(state.blocked));
+        graphic.draw();
+      }
+
+      selectButtonGroup(root, 'data-sensor', (sensor) => { state.sensor = sensor; update(); });
+      selectButtonGroup(root, 'data-weather', (weather) => { state.weather = weather; update(); });
+      blocker.addEventListener('click', () => { state.blocked = !state.blocked; update(); });
+      update();
+      return graphic.dispose;
+    },
+  };
+
+  const CUES = {
+    stand: { name: '路边站着', focus: 'wait', result: '脚步暂未移动，先关注原地等待。车辆仍需留意接下来的动作。' },
+    turn: { name: '转头看车', focus: 'walk cross', result: '转头可能是在观察来车。沿人行道走和过街都值得关注。' },
+    step: { name: '朝斑马线迈步', focus: 'cross', result: '第一步朝向斑马线，过街路径更值得关注。车辆应预留减速空间。' },
+  };
+
+  function arrow(ctx, start, end, colour, highlighted) {
+    drawLine(ctx, [start, end], colour, highlighted ? 3.8 : 2, highlighted ? [] : [5, 6]);
+    const angle = Math.atan2(end[1] - start[1], end[0] - start[0]);
+    const radius = highlighted ? 11 : 8;
+    const left = [end[0] - radius * Math.cos(angle - .55), end[1] - radius * Math.sin(angle - .55)];
+    const right = [end[0] - radius * Math.cos(angle + .55), end[1] - radius * Math.sin(angle + .55)];
+    drawLine(ctx, [left, end, right], colour, highlighted ? 3.8 : 2);
+  }
+
+  function drawPrediction(ctx, cue) {
+    const { x, y } = WALKER;
+    const focus = CUES[cue].focus.split(' ');
+    road(ctx);
+    car(ctx, 65, 127, 47, 21, COLOURS.cyan);
+    label(ctx, '本车', 72, 162, COLOURS.cyan);
+    const waiting = focus.includes('wait');
+    ctx.save();
+    ctx.globalAlpha = waiting ? 1 : .45;
+    ctx.strokeStyle = COLOURS.gold;
+    ctx.lineWidth = waiting ? 3 : 1.7;
+    ctx.setLineDash(waiting ? [] : [4, 4]);
+    ctx.beginPath();
+    ctx.arc(x, y, 13, 0, 2 * Math.PI);
+    ctx.stroke();
+    ctx.restore();
+    label(ctx, '等待', x + 19, y + 4, COLOURS.gold);
+
+    const walking = focus.includes('walk');
+    ctx.save();
+    ctx.globalAlpha = walking ? 1 : .5;
+    arrow(ctx, [x - 15, y], [x - 105, y], COLOURS.purple, walking);
+    ctx.restore();
+    label(ctx, '沿人行道走', x - 100, y - 11, COLOURS.purple);
+
+    const crossing = focus.includes('cross');
+    ctx.save();
+    ctx.globalAlpha = crossing ? 1 : .5;
+    arrow(ctx, [x, y + 17], [x, 167], COLOURS.green, crossing);
+    ctx.restore();
+    label(ctx, '过街', x + 13, 111, COLOURS.green);
+    pedestrian(ctx, x, y);
+
+    if (cue === 'turn') drawLine(ctx, [[x - 8, y - 8], [x - 28, y + 12]], COLOURS.gold, 2, [3, 3]);
+    if (cue === 'step') dot(ctx, x + 6, y + 14, 2.6, COLOURS.gold);
+  }
+
+  window.labModules.prediction = {
+    render(root) {
+      root.innerHTML = `
+        <div class="module-grid">
+          <section class="module-panel" aria-label="候选路径演示">
+            <div class="module-stage"><canvas data-prediction-view role="img" aria-label="候选路径包括等待、沿人行道走和过街"></canvas></div>
+            <p class="module-note">实线是这条线索下更值得关注的路径，虚线是其他可能。</p>
+          </section>
+          <section class="module-panel" aria-label="行为预测控制">
+            <p class="module-label">选择你看到的动作</p>
+            <div class="segment-set" role="group" aria-label="行人动作">
+              <button type="button" data-cue="stand" aria-pressed="true">路边站着</button>
+              <button type="button" data-cue="turn" aria-pressed="false">转头看车</button>
+              <button type="button" data-cue="step" aria-pressed="false">朝斑马线迈步</button>
+            </div>
+            <p class="module-note" data-prediction-result aria-live="polite"></p>
+          </section>
+          <details class="module-panel module-wide module-details">
+            <summary>行人意图怎么研究？</summary>
+            <p>PIE 研究用真实道路视频记录行人的动作和后续轨迹，探讨如何结合连续画面估计行人是否准备过街。图中的三条路径用来展示同一位置可能出现的几种后续行为。</p>
+            <p class="module-source"><a href="https://openaccess.thecvf.com/content_ICCV_2019/papers/Rasouli_PIE_A_Large-Scale_Dataset_and_Models_for_Pedestrian_Intention_Estimation_ICCV_2019_paper.pdf#page=1" target="_blank" rel="noopener noreferrer">Rasouli 等，PIE 行人意图研究（ICCV 2019）</a></p>
+          </details>
+        </div>`;
+
+      let cue = 'stand';
+      const canvas = root.querySelector('[data-prediction-view]');
+      const result = root.querySelector('[data-prediction-result]');
+      const graphic = canvasView(canvas, (ctx) => drawPrediction(ctx, cue));
+
+      function update() {
+        const observation = CUES[cue];
+        canvas.setAttribute('aria-label', `行人${observation.name}。候选路径包括等待、沿人行道走和过街。${observation.result}`);
+        result.textContent = observation.result;
+        graphic.draw();
+      }
+
+      selectButtonGroup(root, 'data-cue', (selected) => { cue = selected; update(); });
+      update();
+      return graphic.dispose;
+    },
+  };
+})();
+
+(() => {
+  'use strict';
+
+  const palette = {
+    background: '#071523', pavement: '#192c3f', road: '#101f30', line: '#526a81',
+    text: '#d1e5f4', muted: '#9db6cc', blue: '#65ceff', amber: '#ffc872', green: '#65e6ad',
+  };
+
+  function canvasView(canvas, draw) {
+    const context = canvas.getContext('2d');
+    function paint() {
+      const width = canvas.clientWidth;
+      const height = canvas.clientHeight;
+      if (!width || !height) return;
+      const scale = Math.min(2, window.devicePixelRatio || 1);
+      const bitmapWidth = Math.round(width * scale);
+      const bitmapHeight = Math.round(height * scale);
+      if (canvas.width !== bitmapWidth || canvas.height !== bitmapHeight) {
+        canvas.width = bitmapWidth;
+        canvas.height = bitmapHeight;
+      }
+      context.setTransform(scale, 0, 0, scale, 0, 0);
+      context.fillStyle = palette.background;
+      context.fillRect(0, 0, width, height);
+      draw(context, width, height);
+    }
+    const observer = window.ResizeObserver ? new ResizeObserver(paint) : null;
+    if (observer) observer.observe(canvas);
+    else window.addEventListener('resize', paint);
+    return {
+      paint,
+      dispose() {
+        if (observer) observer.disconnect();
+        else window.removeEventListener('resize', paint);
+      },
+    };
+  }
+
+  function segments(root, name, selected, onChange) {
+    const buttons = [...root.querySelectorAll(`[data-${name}]`)];
+    function update(active) {
+      for (const button of buttons) {
+        button.setAttribute('aria-pressed', String(button.dataset[name] === active));
+      }
+    }
+    update(selected);
+    for (const button of buttons) {
+      button.addEventListener('click', () => {
+        update(button.dataset[name]);
+        onChange(button.dataset[name]);
+      });
+    }
+  }
+
+  function line(context, x1, y1, x2, y2, color, width = 1) {
+    context.strokeStyle = color;
+    context.lineWidth = width;
+    context.beginPath();
+    context.moveTo(x1, y1);
+    context.lineTo(x2, y2);
+    context.stroke();
+  }
+
+  function label(context, text, x, y, color = palette.text, align = 'left') {
+    context.font = '12px system-ui, sans-serif';
+    context.fillStyle = color;
+    context.textAlign = align;
+    context.fillText(text, x, y);
+  }
+
+  function road(context, width, height, crossing) {
+    const middle = height * 0.56;
+    const lane = height * 0.19;
+    context.fillStyle = palette.pavement;
+    context.fillRect(0, middle - lane - 12, width, lane * 2 + 24);
+    context.fillStyle = palette.road;
+    context.fillRect(0, middle - lane, width, lane * 2);
+    context.setLineDash([8, 6]);
+    line(context, 0, middle, width, middle, palette.line);
+    context.setLineDash([]);
+    const stripeWidth = width * 0.068;
+    context.fillStyle = palette.muted;
+    for (let stripe = 0; stripe < 8; stripe += 1) {
+      context.fillRect(crossing - stripeWidth / 2, middle - lane + stripe * lane / 4, stripeWidth, lane / 9);
+    }
+    return { middle, lane, carLane: middle + lane / 2 };
+  }
+
+  function vehicle(context, x, y, width, height, color) {
+    context.fillStyle = color;
+    context.fillRect(x - width / 2, y - height / 2, width, height);
+    context.fillStyle = palette.background;
+    context.fillRect(x - width * 0.05, y - height * 0.34, width * 0.28, height * 0.68);
+  }
+
+  function pedestrian(context, x, y) {
+    context.beginPath();
+    context.arc(x, y, 5.5, 0, 2 * Math.PI);
+    context.fillStyle = palette.amber;
+    context.fill();
+  }
+
+  const choices = {
+    wait: {
+      keep: ['继续观察', '行人暂未进入车道，但可能随时起步。靠近人行横道时仍要给自己留出减速和停车的空间。'],
+      slow: ['提前留出余量', '先减速可以争取观察时间。确认行人没有过街意图、视线清楚后，再继续通行。'],
+      stop: ['停车后重新判断', '如果看不清行人的意图，可以先停车观察。确认安全后再起步。'],
+    },
+    step: {
+      keep: ['高风险', '行人正进入车道。保持车速会缩短反应时间，并增加需要的停车距离。'],
+      slow: ['还需要让行', '减速是第一步。如果两者路线会相交，就要继续制动、停车让行。'],
+      stop: ['停车让行', '行人已向车道迈步。建立制动空间，在横道前停车，等行人通过后再起步。'],
+    },
+    occluded: {
+      keep: ['高风险', '停靠车辆遮住了路边。即使暂时看不到行人，仍有人可能从遮挡处突然出现。'],
+      slow: ['降低进入盲区的速度', '先减速并扩大观察范围，留出能在可见距离内停车的余量。'],
+      stop: ['先停车核实盲区', '视线严重受阻时，先停车观察。视野恢复并确认安全后，才继续前进。'],
+    },
+  };
+
+  window.labModules.decision = {
+    render(root) {
+      root.innerHTML = `
+        <div class="module-grid">
+          <section class="module-panel">
+            <p class="module-label">人行横道场景</p>
+            <div class="segment-set" role="group" aria-label="场景">
+              <button type="button" data-scene="wait">路边等候</button>
+              <button type="button" data-scene="step">迈入车道</button>
+              <button type="button" data-scene="occluded">视线被挡</button>
+            </div>
+            <div class="module-stage"><canvas role="img" aria-label="人行横道、行人与车辆位置示意"></canvas></div>
+          </section>
+          <section class="module-panel">
+            <p class="module-label">选择车辆动作</p>
+            <div class="segment-set" role="group" aria-label="车辆动作">
+              <button type="button" data-action="keep">保持车速</button>
+              <button type="button" data-action="slow">先减速观察</button>
+              <button type="button" data-action="stop">停车让行</button>
+            </div>
+            <div aria-live="polite">
+              <h3 data-outcome></h3>
+              <p data-reason></p>
+            </div>
+            <p class="module-note">行为决策先选「怎么做」，比如继续行驶、减速或停车。场景简化为直路、单车和一名行人。</p>
+          </section>
+        </div>`;
+      let scene = 'step';
+      let action = 'slow';
+      const outcome = root.querySelector('[data-outcome]');
+      const reason = root.querySelector('[data-reason]');
+      const view = canvasView(root.querySelector('canvas'), (context, width, height) => {
+        const crossing = width * 0.70;
+        const { middle, lane, carLane } = road(context, width, height, crossing);
+        const end = { keep: 0.86, slow: 0.59, stop: 0.52 }[action] * width;
+        const color = action === 'keep' ? palette.amber : palette.green;
+        label(context, '车辆从左向右行驶', 12, 20, palette.muted);
+        context.setLineDash([6, 5]);
+        line(context, width * 0.34, carLane, end, carLane, color, 2);
+        context.setLineDash([]);
+        line(context, end - 7, carLane - 5, end, carLane, color, 2);
+        line(context, end - 7, carLane + 5, end, carLane, color, 2);
+        vehicle(context, width * 0.28, carLane, 32, 16, palette.blue);
+        const personY = scene === 'step' ? middle + lane * 0.71 : middle + lane + 8;
+        pedestrian(context, crossing, personY);
+        if (scene === 'occluded') {
+          vehicle(context, crossing - width * 0.09, middle + lane + 3, 42, 15, palette.line);
+          label(context, '停靠车辆', crossing - width * 0.09, middle + lane + 28, palette.muted, 'center');
+        }
+      });
+      function update() {
+        const [result, explanation] = choices[scene][action];
+        outcome.textContent = result;
+        reason.textContent = explanation;
+        view.paint();
+      }
+      segments(root, 'scene', scene, value => { scene = value; update(); });
+      segments(root, 'action', action, value => { action = value; update(); });
+      update();
+      return view.dispose;
+    },
+  };
+
+  window.labModules.planning = {
+    render(root) {
+      root.innerHTML = `
+        <div class="module-grid">
+          <section class="module-panel">
+            <label class="module-label">起始车速 <output data-speed-label></output>
+              <input data-speed type="range" min="20" max="70" step="1" value="40">
+            </label>
+            <label class="module-label">制动时减速度 <output data-brake-label></output>
+              <input data-brake type="range" min="2" max="8" step="0.5" value="4">
+            </label>
+            <dl class="module-metrics">
+              <div><dt>反应距离</dt><dd data-reaction-distance></dd></div>
+              <div><dt>制动距离</dt><dd data-brake-distance></dd></div>
+              <div><dt>停车总距离</dt><dd data-stop-distance></dd></div>
+            </dl>
+          </section>
+          <section class="module-panel">
+            <p class="module-label">速度随时间变化</p>
+            <div class="module-stage"><canvas role="img" aria-label="停车过程中速度随时间变化的曲线"></canvas></div>
+            <p class="module-note">橙色是开始制动前的反应阶段，蓝色是制动阶段。规划决定何时、沿哪条路线减速，控制把目标变成实际的制动和转向。</p>
+          </section>
+          <p class="module-note module-wide">本例假设平直路面、0.8 秒后开始制动，随后以设定的减速度匀减速。实际停车距离也受路况、车辆和反应时间影响。</p>
+        </div>`;
+      const speed = root.querySelector('[data-speed]');
+      const brake = root.querySelector('[data-brake]');
+      const speedLabel = root.querySelector('[data-speed-label]');
+      const brakeLabel = root.querySelector('[data-brake-label]');
+      const reactionDistance = root.querySelector('[data-reaction-distance]');
+      const brakeDistance = root.querySelector('[data-brake-distance]');
+      const stopDistance = root.querySelector('[data-stop-distance]');
+      const canvas = root.querySelector('canvas');
+      const reactionSeconds = 0.8;
+      const view = canvasView(canvas, (context, width, height) => {
+        const left = 37;
+        const top = 28;
+        const baseline = height - 26;
+        const x = seconds => left + (width - left - 21) * seconds / 11;
+        const y = kmh => baseline - (baseline - top) * kmh / 70;
+        for (const value of [0, 35, 70]) {
+          line(context, left, y(value), x(11), y(value), palette.line);
+          label(context, String(value), left - 8, y(value) + 4, palette.muted, 'right');
+        }
+        line(context, left, top, left, baseline, palette.line);
+        for (const value of [0, 2, 4, 6, 8, 10]) {
+          line(context, x(value), baseline, x(value), baseline + 4, palette.line);
+          label(context, String(value), x(value), baseline + 17, palette.muted, 'center');
+        }
+        label(context, 'km/h', left, 17, palette.muted);
+        label(context, '秒', width - 12, baseline + 17, palette.muted, 'right');
+        const kmh = speed.valueAsNumber;
+        const stopSeconds = reactionSeconds + kmh / 3.6 / brake.valueAsNumber;
+        line(context, x(0), y(kmh), x(reactionSeconds), y(kmh), palette.amber, 3);
+        line(context, x(reactionSeconds), y(kmh), x(stopSeconds), y(0), palette.blue, 3);
+      });
+      function update() {
+        const kmh = speed.valueAsNumber;
+        const velocity = kmh / 3.6;
+        const deceleration = brake.valueAsNumber;
+        const reaction = velocity * reactionSeconds;
+        const braking = velocity ** 2 / (2 * deceleration);
+        const stoppingTime = reactionSeconds + velocity / deceleration;
+        speedLabel.textContent = `${kmh} km/h`;
+        brakeLabel.textContent = `${deceleration.toFixed(1)} m/s²`;
+        reactionDistance.textContent = `${reaction.toFixed(1)} m`;
+        brakeDistance.textContent = `${braking.toFixed(1)} m`;
+        stopDistance.textContent = `${(reaction + braking).toFixed(1)} m`;
+        canvas.setAttribute('aria-label', `初速度 ${kmh} 千米每小时，反应 ${reactionSeconds} 秒后制动，${stoppingTime.toFixed(1)} 秒后停车`);
+        view.paint();
+      }
+      speed.addEventListener('input', update);
+      brake.addEventListener('input', update);
+      update();
+      return view.dispose;
+    },
+  };
+
+  const crossing = 78;
+  const carHalfLength = 2.2;
+  const carHalfWidth = 0.95;
+  const stopLine = crossing - 5 - carHalfLength;
+  const walkingSpeed = 1.5;
+  const pedestrianStart = 4.5;
+  const pedestrianEnd = -10.5;
+  const maxBraking = 5;
+
+  function advance(state, settings, dt) {
+    state.time += dt;
+    // Coordinates are in metres. The ego lane centre is zero on the lateral axis.
+    const elapsedWalking = Math.max(0, state.time - settings.crossTime);
+    state.person = Math.max(pedestrianEnd, pedestrianStart - walkingSpeed * elapsedWalking);
+    const crossingActive = elapsedWalking > 0 && state.person > -1.5;
+    const visible = !settings.occlusion || state.position >= crossing - 14 || state.person <= 1.9;
+    if (crossingActive && visible && state.seenAt === Infinity) state.seenAt = state.time;
+    const approaching = state.position < crossing + carHalfLength;
+    const atBlindZone = settings.occlusion && state.position > crossing - 33 && state.position < stopLine;
+    const stillWaiting = state.time < settings.crossTime && settings.crossTime !== Infinity;
+    const predictiveHold = settings.policy === 'early' && crossingActive;
+    const reacting = crossingActive && visible && state.time - state.seenAt >= 0.35;
+    const slowInBlindZone = settings.policy === 'early' && atBlindZone && (stillWaiting || crossingActive);
+    let target = settings.cruise;
+    if (approaching && (predictiveHold || reacting)) {
+      const remaining = Math.max(0, stopLine - state.position);
+      target = Math.min(target, Math.sqrt(2 * 3.6 * remaining));
+      state.action = target < 0.3 ? '停车等待' : '制动让行';
+    } else if (slowInBlindZone) {
+      target = Math.min(target, 4);
+      state.action = '提前降低车速';
+    } else {
+      state.action = state.position > crossing ? '通过横道' : '继续观察';
+    }
+    const previousSpeed = state.speed;
+    const velocityChange = Math.min(1.5 * dt, Math.max(-maxBraking * dt, target - previousSpeed));
+    state.speed = previousSpeed + velocityChange;
+    state.position += (previousSpeed + state.speed) * 0.5 * dt;
+
+    const longitudinalGap = Math.max(0, Math.abs(state.position - crossing) - carHalfLength);
+    const lateralGap = Math.max(0, Math.abs(state.person) - carHalfWidth);
+    const gap = Math.hypot(longitudinalGap, lateralGap);
+    state.closest = Math.min(state.closest, gap);
+    if (gap === 0) {
+      state.done = true;
+      state.action = '行人触及车辆轮廓';
+    } else if (state.position >= 113) {
+      state.done = true;
+      state.action = '车辆驶离实验区';
+    } else if (state.time >= 24) {
+      state.done = true;
+      state.action = '实验时间结束';
+    }
+  }
+
+  window.labModules.simulation = {
+    render(root) {
+      root.innerHTML = `
+        <div class="module-grid">
+          <section class="module-panel">
+            <div class="module-stage"><canvas role="img" aria-label="车辆与行人的人行横道实验示意"></canvas></div>
+            <dl class="module-metrics">
+              <div><dt>当前车速</dt><dd data-live-speed></dd></div>
+              <div><dt>最近间距</dt><dd data-gap></dd></div>
+              <div><dt>经过时间</dt><dd data-elapsed></dd></div>
+            </dl>
+            <div class="module-actions">
+              <button type="button" class="primary" data-play>运行实验</button>
+              <button type="button" class="subtle" data-reset>重置</button>
+            </div>
+            <p data-sim-status>等待运行</p>
+          </section>
+          <section class="module-panel">
+            <label class="module-label">起始车速 <output data-cruise-label></output>
+              <input data-cruise type="range" min="20" max="65" value="50">
+            </label>
+            <p class="module-label">行人行为</p>
+            <div class="segment-set" role="group" aria-label="行人行为">
+              <button type="button" data-walk="cross">较早过街</button>
+              <button type="button" data-walk="late">较晚过街</button>
+              <button type="button" data-walk="wait">在路边等候</button>
+            </div>
+            <p class="module-label">路边视野</p>
+            <div class="segment-set" role="group" aria-label="路边视野">
+              <button type="button" data-sight="clear">视野开阔</button>
+              <button type="button" data-sight="blocked">车辆遮挡</button>
+            </div>
+            <p class="module-label">驾驶策略</p>
+            <div class="segment-set" role="group" aria-label="驾驶策略">
+              <button type="button" data-policy="early">提前防御</button>
+              <button type="button" data-policy="reactive">看见后制动</button>
+            </div>
+            <p class="module-note">保持车速和行人设置相同，只切换驾驶策略，再比较两次的最近间距。调整参数会自动重置实验。</p>
+          </section>
+          <details class="module-details module-wide">
+            <summary>仿真假设</summary>
+            <p>车辆从左向右沿固定车道行驶，制动减速度上限为 5 m/s²，行人以 1.5 m/s 直线过街。「提前防御」在遮挡区前减速，并假设能及时获得行人起步提示。「看见后制动」在确认行人进入后延迟 0.35 秒再响应。间距是行人点位到车辆矩形的几何距离。这里用规则比较策略，结果只适用于本图设定。</p>
+          </details>
+        </div>`;
+      const speed = root.querySelector('[data-cruise]');
+      const cruiseLabel = root.querySelector('[data-cruise-label]');
+      const liveSpeed = root.querySelector('[data-live-speed]');
+      const gap = root.querySelector('[data-gap]');
+      const elapsed = root.querySelector('[data-elapsed]');
+      const status = root.querySelector('[data-sim-status]');
+      const play = root.querySelector('[data-play]');
+      const resetButton = root.querySelector('[data-reset]');
+      const shell = root.closest('.module-shell');
+      const settings = { cruise: 0, crossTime: 3, occlusion: true, policy: 'reactive' };
+      let state;
+      let frame = 0;
+      let previousFrame = null;
+      let running = false;
+      const view = canvasView(root.querySelector('canvas'), (context, width, height) => {
+        const x = position => 12 + (width - 24) * position / 120;
+        const { middle, lane, carLane } = road(context, width, height, x(crossing));
+        const lateralScale = (lane * 0.5 + 8) / pedestrianStart;
+        if (settings.occlusion) {
+          vehicle(context, x(crossing - 10), middle + lane + 2, width * 0.085, 13, palette.line);
+          label(context, '遮挡车辆', x(crossing - 10), middle + lane + 24, palette.muted, 'center');
+        }
+        line(context, x(stopLine + carHalfLength), middle + 1, x(stopLine + carHalfLength), middle + lane, palette.green);
+        pedestrian(context, x(crossing), carLane + state.person * lateralScale);
+        vehicle(context, x(state.position), carLane, Math.max(14, x(2 * carHalfLength) - x(0)), 2 * carHalfWidth * lateralScale, palette.blue);
+        label(context, '车向右行驶 · 行人向上过街', 12, 20, palette.muted);
+      });
+      function refresh() {
+        play.textContent = running ? '暂停' : state.done ? '再次运行' : state.time ? '继续' : '运行实验';
+        liveSpeed.textContent = `${Math.round(state.speed * 3.6)} km/h`;
+        gap.textContent = Number.isFinite(state.closest) ? `${state.closest.toFixed(1)} m` : '—';
+        elapsed.textContent = `${state.time.toFixed(1)} s`;
+        const result = state.time ? state.action : '等待运行';
+        const text = !running && state.time && !state.done ? `已暂停 · ${result}` : result;
+        if (status.textContent !== text) status.textContent = text;
+        view.paint();
+      }
+      function stopFrames() {
+        cancelAnimationFrame(frame);
+        frame = 0;
+        previousFrame = null;
+      }
+      function pause() {
+        running = false;
+        stopFrames();
+      }
+      function isVisible() {
+        return !document.hidden && !shell?.hidden;
+      }
+      function syncFrames() {
+        if (!running || !isVisible()) stopFrames();
+        else if (!frame) frame = requestAnimationFrame(tick);
+      }
+      function reset() {
+        pause();
+        settings.cruise = speed.valueAsNumber / 3.6;
+        cruiseLabel.textContent = `${speed.valueAsNumber} km/h`;
+        state = {
+          time: 0, position: 23, speed: settings.cruise, person: pedestrianStart,
+          seenAt: Infinity, closest: Infinity, done: false, action: '等待运行',
+        };
+        refresh();
+      }
+      function tick(now) {
+        frame = 0;
+        if (!running || !isVisible()) {
+          previousFrame = null;
+          return;
+        }
+        const dt = previousFrame === null ? 0 : Math.min((now - previousFrame) / 1000, 0.08);
+        previousFrame = now;
+        const steps = Math.ceil(dt * 60);
+        for (let step = 0; step < steps && !state.done; step += 1) advance(state, settings, dt / steps);
+        if (state.done) pause();
+        refresh();
+        syncFrames();
+      }
+      play.addEventListener('click', () => {
+        if (running) pause();
+        else {
+          if (state.done) reset();
+          running = true;
+          syncFrames();
+        }
+        refresh();
+      });
+      resetButton.addEventListener('click', reset);
+      speed.addEventListener('input', reset);
+      segments(root, 'walk', 'cross', value => {
+        settings.crossTime = { cross: 3, late: 4.5, wait: Infinity }[value];
+        reset();
+      });
+      segments(root, 'sight', 'blocked', value => { settings.occlusion = value === 'blocked'; reset(); });
+      segments(root, 'policy', 'reactive', value => { settings.policy = value; reset(); });
+      const shellObserver = shell ? new MutationObserver(syncFrames) : null;
+      shellObserver?.observe(shell, { attributes: true, attributeFilter: ['hidden'] });
+      document.addEventListener('visibilitychange', syncFrames);
+      reset();
+      return () => {
+        pause();
+        shellObserver?.disconnect();
+        document.removeEventListener('visibilitychange', syncFrames);
+        view.dispose();
+      };
+    },
+  };
+})();
+
+(() => {
+  'use strict';
+
+  const lessons = [
+    {
+      title: '监督学习',
+      idea: '先给出带答案的例子，让模型从许多例子中学会识别相似的新目标。',
+      prompt: '你来给画面中的目标做标注。一个人正从斑马线左侧步行过街，该标成什么？',
+      options: ['行人', '车辆', '路面'],
+      answer: 0,
+      feedback: '标注者把这个目标标为“行人”。整理大量标注图像后，可以用它们训练模型，再用另外的图像评估模型能否识别新场景。',
+      source: ['Cityscapes 数据集 · 城市道路图像标注', 'https://www.cityscapes-dataset.com/dataset-overview/']
+    },
+    {
+      title: '模仿学习',
+      idea: '让模型学习示范者在各种场景下怎样驾驶。',
+      prompt: '示范记录里，前车亮起刹车灯并减速，示范司机松开加速踏板并减速。相似场景下，你会选哪项操作作为示范答案？',
+      options: ['加速接近', '平稳减速', '保持油门'],
+      answer: 1,
+      feedback: '这段示范给出的动作是平稳减速。真实研究会给模型多种场景的示范，还要考虑模型驶到示范中很少见的位置时，能否恢复到合理路线。',
+      source: ['ChauffeurNet · 模仿驾驶示范的研究', 'https://arxiv.org/abs/1812.03079']
+    },
+    {
+      title: '强化学习',
+      idea: '让系统在环境里尝试动作，再根据获得的反馈学习怎样选择。',
+      prompt: '仿真车前方有足够减速距离，此时行人已踏上斑马线。教学规则会奖励安全停车，也会扣除不必要的急刹分数。你选择哪种动作？',
+      options: ['继续行驶', '立即急刹', '平稳减速停车'],
+      answer: 2,
+      rewards: [-10, 1, 5],
+      feedback: [
+        '未给行人留出安全通行空间，本次扣分。',
+        '车辆停下了，但在题设有足够距离的情况下，急刹会被扣掉部分分数。',
+        '车辆安全停在斑马线前，动作也更平稳，得到本轮最高分。'
+      ],
+      source: ['Chae 等 · 强化学习制动仿真研究', 'https://arxiv.org/abs/1702.02302']
+    }
+  ];
+
+  function renderLearning(root) {
+    root.innerHTML = `
+      <div class="module-grid">
+        <section class="module-panel module-wide">
+          <div class="segment-set" aria-label="选择一种学习方式">
+            ${lessons.map((lesson, i) => `<button type="button" data-lesson="${i}" aria-pressed="${i === 0}">${lesson.title}</button>`).join('')}
+          </div>
+          <div class="lesson-body" data-lesson-body></div>
+          <p class="module-note">这些题目展示三种学习方式的基本思路。强化学习得分采用本页自定规则。</p>
+        </section>
+      </div>`;
+
+    const body = root.querySelector('[data-lesson-body]');
+    const tabs = Array.from(root.querySelectorAll('[data-lesson]'));
+
+    function showLesson(index) {
+      const lesson = lessons[index];
+      tabs.forEach((tab, i) => tab.setAttribute('aria-pressed', String(i === index)));
+      body.innerHTML = `
+        <h3>${lesson.title}</h3>
+        <p>${lesson.idea}</p>
+        <p>${lesson.prompt}</p>
+        <div class="segment-set" aria-label="选择一个答案">
+          ${lesson.options.map((option, i) => `<button type="button" data-choice="${i}" aria-pressed="false">${option}</button>`).join('')}
+        </div>
+        <p class="module-note" aria-live="polite" aria-atomic="true"></p>
+        <p class="module-source"><a href="${lesson.source[1]}" target="_blank" rel="noopener noreferrer">${lesson.source[0]}</a></p>`;
+      const choices = Array.from(body.querySelectorAll('[data-choice]'));
+      const feedback = body.querySelector('[aria-live]');
+      choices.forEach((choice, i) => {
+        choice.addEventListener('click', () => {
+          choices.forEach((button, j) => button.setAttribute('aria-pressed', String(i === j)));
+          if (lesson.rewards) {
+            const reward = lesson.rewards[i];
+            feedback.textContent = `本次奖励 ${reward > 0 ? '+' : ''}${reward}。 ${lesson.feedback[i]}`;
+            return;
+          }
+          const result = i === lesson.answer ? '选对了。' : `你选了“${lesson.options[i]}”。`;
+          feedback.textContent = `${result}${lesson.feedback}`;
+        });
+      });
+    }
+
+    tabs.forEach((tab, i) => tab.addEventListener('click', () => showLesson(i)));
+    showLesson(0);
+  }
+
+  const questions = [
+    {
+      prompt: '车载摄像头看到斑马线上的人，系统判断画面里有行人。这属于哪个环节？',
+      options: ['行为预测', '环境感知', '车辆控制'],
+      answer: 1,
+      explanation: '环境感知回答“现在周围有什么”。行为预测接着估计行人下一步可能怎样移动。',
+      module: ['perception', '环境感知']
+    },
+    {
+      prompt: '路边行人停了一下，系统同时考虑他可能过街，也可能继续等候。这是哪项能力？',
+      options: ['执行转向指令', '标注摄像头图像', '预测多种可能行为'],
+      answer: 2,
+      explanation: '行为预测会用多种可能走向表达不确定性，让车辆为不同情况做好准备。',
+      module: ['prediction', '行为预测']
+    },
+    {
+      prompt: '系统已决定让行，接下来要确定车辆经过的位置、车速和停车点。主要由哪个环节完成？',
+      options: ['轨迹规划', '环境感知', '收集驾驶示范'],
+      answer: 0,
+      explanation: '行为决策选定让行，轨迹规划把它落实为路径和速度，车辆控制再让车辆跟踪计划。',
+      module: ['planning', '轨迹规划与控制']
+    },
+    {
+      prompt: '训练时反复尝试制动动作，系统根据安全性与舒适性反馈调整策略。最贴近哪种学习思路？',
+      options: ['监督学习', '模仿学习', '强化学习'],
+      answer: 2,
+      explanation: '强化学习的特点是根据行动后获得的奖励或惩罚调整策略。奖励如何定义会影响学出的行为。',
+      module: ['learning', 'AI 学习机制']
+    },
+    {
+      prompt: '分析固定录像时，你给出“减速”建议，但后续画面照常播放。这是什么测试？',
+      options: ['闭环测试', '开环测试', '实车道路测试'],
+      answer: 1,
+      explanation: '开环测试里，输出动作不会改变后续输入。闭环仿真则会用动作更新下一时刻的状态。',
+      module: ['validation', '测试与验证']
+    },
+    {
+      prompt: '一次仿真里车辆成功停在行人前。这次结果能直接说明什么？',
+      options: ['车辆通过了这组仿真条件', '车辆能应对所有天气', '车辆具备所有道路上的安全能力'],
+      answer: 0,
+      explanation: '这次结果反映了系统在该组条件下的表现。评估其他场景还需要覆盖不同条件，并结合相应的实车证据。',
+      module: ['simulation', '统一仿真实验室']
+    }
+  ];
+
+  function startQuiz() {
+    return { current: 0, score: 0, selection: null, submitted: false };
+  }
+
+  let quiz = startQuiz();
+
+  function renderQuiz(root) {
+    root.innerHTML = `
+      <section class="module-panel module-wide">
+        <p class="module-label" data-progress aria-live="polite"></p>
+        <div data-question></div>
+      </section>`;
+    const progress = root.querySelector('[data-progress]');
+    const body = root.querySelector('[data-question]');
+
+    function updateProgress() {
+      progress.textContent = `第 ${quiz.current + 1} / ${questions.length} 题 · 当前得分 ${quiz.score}`;
+    }
+
+    function showStep(moveFocus = false) {
+      if (quiz.current === questions.length) {
+        progress.textContent = '挑战完成';
+        body.innerHTML = `
+          <h3 tabindex="-1">答对 ${quiz.score} / ${questions.length} 题</h3>
+          <div class="module-actions">
+            <button type="button" class="primary" data-retry>再挑战一次</button>
+          </div>`;
+        if (moveFocus) body.querySelector('h3').focus();
+        body.querySelector('[data-retry]').addEventListener('click', () => {
+          quiz = startQuiz();
+          showStep(true);
+        });
+        return;
+      }
+
+      const question = questions[quiz.current];
+      updateProgress();
+      body.innerHTML = `
+        <h3 tabindex="-1">${question.prompt}</h3>
+        <fieldset class="module-details">
+          <legend>请选择一个答案</legend>
+          ${question.options.map((option, i) => `<p><label><input type="radio" name="quiz-choice" value="${i}"${i === quiz.selection ? ' checked' : ''}> ${option}</label></p>`).join('')}
+        </fieldset>
+        <p class="module-note" data-answer-feedback aria-live="polite" aria-atomic="true"></p>
+        <p class="module-source" data-review hidden><a href="#/lab/${question.module[0]}">复习${question.module[1]}</a></p>
+        <div class="module-actions">
+          <button type="button" class="primary" data-check>提交答案</button>
+          <button type="button" class="subtle" data-next hidden>${quiz.current + 1 === questions.length ? '查看成绩' : '下一题'}</button>
+        </div>`;
+
+      if (moveFocus) body.querySelector('h3').focus();
+
+      const fieldset = body.querySelector('fieldset');
+      const checkButton = body.querySelector('[data-check]');
+      const nextButton = body.querySelector('[data-next]');
+      const feedback = body.querySelector('[data-answer-feedback]');
+
+      function showFeedback() {
+        fieldset.disabled = true;
+        checkButton.disabled = true;
+        const result = quiz.selection === question.answer ? '答对了。' : `正确答案是“${question.options[question.answer]}”。`;
+        feedback.textContent = `${result}${question.explanation}`;
+        body.querySelector('[data-review]').hidden = false;
+        nextButton.hidden = false;
+      }
+
+      if (quiz.submitted) showFeedback();
+      fieldset.addEventListener('change', (event) => {
+        quiz.selection = Number(event.target.value);
+      });
+      checkButton.addEventListener('click', () => {
+        const selected = fieldset.querySelector('input:checked');
+        if (!selected) {
+          feedback.textContent = '请选择一个答案再提交。';
+          return;
+        }
+
+        quiz.selection = Number(selected.value);
+        quiz.submitted = true;
+        if (quiz.selection === question.answer) quiz.score += 1;
+        updateProgress();
+        showFeedback();
+        nextButton.focus();
+      });
+      nextButton.addEventListener('click', () => {
+        quiz.current += 1;
+        quiz.selection = null;
+        quiz.submitted = false;
+        showStep(true);
+      });
+    }
+
+    showStep();
+  }
+
+  const terms = [
+    { term: 'AEB · 自动紧急制动', aliases: 'automatic emergency braking aebs 自动紧急刹车', definition: '监测前方碰撞风险，在符合触发条件时自动施加制动，以避免碰撞或减轻其后果。', module: ['decision', '行为决策'] },
+    { term: 'DQN · 深度 Q 网络', aliases: 'deep q network deep-q-network dqn 强化学习', definition: '一种强化学习方法。它用神经网络估计某个状态下选择不同动作的长期回报，例如比较几种预设的制动动作。', module: ['learning', 'AI 学习机制'] },
+    { term: 'TTC · 预计碰撞时间', aliases: 'time to collision time-to-collision 碰撞时间 碰撞倒计时', definition: '根据当前的相对距离和速度，估算若继续以同样的方式接近，多久会发生碰撞。', module: ['simulation', '统一仿真实验室'] },
+    { term: '激光雷达', aliases: 'lidar light detection and ranging 点云', definition: '发出激光并探测回波来量距离，可以形成由许多测量点构成的空间图。', module: ['anatomy', '汽车解剖图'] },
+    { term: '多传感器融合', aliases: 'sensor fusion multisensor fusion 感知 摄像头 雷达', definition: '把摄像头、雷达等不同来源的信息合起来，综合判断目标的位置、速度或类别。', module: ['perception', '环境感知'] },
+    { term: '行为预测', aliases: 'behavior prediction trajectory prediction 轨迹预测', definition: '根据已观察到的信息，估计行人、车辆等交通参与者接下来可能往哪里走。', module: ['prediction', '行为预测'] },
+    { term: '行为决策', aliases: 'behavior planning decision making 让行 跟车', definition: '在眼前的路况和规则下选定下一步驾驶行为，例如让行、跟车或停下。', module: ['decision', '行为决策'] },
+    { term: '轨迹规划', aliases: 'trajectory planning 路径 速度', definition: '确定车接下来要在什么时间到达哪些位置，以及各段用什么速度行驶。', module: ['planning', '轨迹规划与控制'] },
+    { term: '车辆控制', aliases: 'vehicle control 转向 油门 制动 刹车', definition: '根据计划的轨迹和车辆实际状态，调节转向、驱动和制动。', module: ['planning', '轨迹规划与控制'] },
+    { term: '监督学习', aliases: 'supervised learning 训练 标注 标签', definition: '用已知答案的样例训练模型，例如用标出了行人的图片学习识别行人。', module: ['learning', 'AI 学习机制'] },
+    { term: '模仿学习', aliases: 'imitation learning behavior cloning 示范', definition: '从示范中学习如何行动，例如根据驾驶记录学习在类似场景中怎样跟车。', module: ['learning', 'AI 学习机制'] },
+    { term: '强化学习', aliases: 'reinforcement learning rl 奖励 回报 策略', definition: '在环境中采取动作，根据之后收到的奖励或惩罚，学习怎样取得更好的长期结果。', module: ['learning', 'AI 学习机制'] },
+    { term: '开环测试', aliases: 'open loop open-loop 开环 录像 固定回放', definition: '使用固定的输入资料评估系统，系统给出的动作不会影响之后送入的资料。', module: ['validation', '测试与验证'] },
+    { term: '闭环测试', aliases: 'closed loop closed-loop 闭环 仿真', definition: '系统的动作改变环境或车辆状态，变化后的状态又成为下一步的输入。', module: ['validation', '测试与验证'] }
+  ];
+
+  function normalizeSearch(value) {
+    return value.normalize('NFKC').toLowerCase().trim();
+  }
+
+  function renderGlossary(root) {
+    root.innerHTML = `
+      <section class="module-panel module-wide">
+        <form class="module-actions" data-glossary-form role="search" aria-label="查找自动驾驶术语">
+          <label for="glossary-query">查找术语</label>
+          <input id="glossary-query" type="search" placeholder="例如 AEB、TTC、开环" autocomplete="off">
+          <button type="reset" class="subtle">清空搜索</button>
+        </form>
+        <p class="module-label" data-glossary-count aria-live="polite"></p>
+        <div class="module-grid" data-glossary-results></div>
+      </section>`;
+    const form = root.querySelector('[data-glossary-form]');
+    const query = root.querySelector('#glossary-query');
+    const count = root.querySelector('[data-glossary-count]');
+    const result = root.querySelector('[data-glossary-results]');
+
+    function updateResults() {
+      const keywords = normalizeSearch(query.value).split(/\s+/).filter(Boolean);
+      const matches = terms.filter((entry) => {
+        const text = normalizeSearch(`${entry.term} ${entry.aliases}`);
+        return keywords.every((keyword) => text.includes(keyword));
+      });
+      count.textContent = matches.length ? `共 ${matches.length} 个术语` : '未找到匹配的术语';
+      result.innerHTML = matches.length ? matches.map((entry) => `
+        <article class="module-panel">
+          <h3>${entry.term}</h3>
+          <p>${entry.definition}</p>
+          <p class="module-source"><a href="#/lab/${entry.module[0]}">查看${entry.module[1]}</a></p>
+        </article>`).join('') : '<p class="module-note">可以换一个关键词，或清空搜索查看全部术语。</p>';
+    }
+
+    query.addEventListener('input', updateResults);
+    form.addEventListener('submit', (event) => {
+      event.preventDefault();
+      updateResults();
+    });
+    form.addEventListener('reset', (event) => {
+      event.preventDefault();
+      query.value = '';
+      updateResults();
+      query.focus();
+    });
+    updateResults();
+  }
+
+  window.labModules.learning = { render: renderLearning };
+  window.labModules.quiz = { render: renderQuiz };
+  window.labModules.glossary = { render: renderGlossary };
+})();
+</script>
   <script>(() => {
   'use strict';
 
@@ -742,13 +2087,16 @@ button[aria-disabled="true"] { cursor: default; }
   const select = id => document.getElementById(id);
   const landing = select('landing-view');
   const lab = select('lab-view');
-  const placeholder = select('placeholder-view');
+  const moduleView = select('module-view');
+  const moduleContent = select('module-content');
   const landingTitle = select('landing-title');
   const labTitle = select('lab-title');
-  const placeholderTitle = select('placeholder-title');
-  const placeholderGroup = select('placeholder-group');
+  const moduleTitle = select('module-title');
   const rotationPrompt = select('rotation-prompt');
   const rotationTitle = select('rotation-title');
+  const rotationCopy = select('rotation-copy');
+  const rotationEnter = select('rotation-enter');
+  const rotationHome = select('rotation-home');
   const enableMotion = select('enable-motion');
   const motionStatus = select('motion-status');
   const play = select('sim-play');
@@ -760,15 +2108,18 @@ button[aria-disabled="true"] { cursor: default; }
   const screenOrientation = window.screen.orientation;
   const visualViewport = window.visualViewport;
   const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+  const readingModules = new Set(['learning', 'quiz', 'glossary']);
   const modules = new Map(
     [...document.querySelectorAll('#module-navigation [data-module]')]
       .map(link => [
         link.hash,
-        { name: link.textContent.trim(), group: link.closest('.module-group').querySelector('h3').textContent },
+        { name: link.textContent.trim(), slug: link.dataset.module, reading: readingModules.has(link.dataset.module) },
       ])
   );
 
   let currentView = landing;
+  let activeModule = null;
+  let disposeModule;
   let wantsMotion = !reduceMotion.matches;
   let swipeStart = null;
   let manualLandscape = false;
@@ -818,7 +2169,8 @@ button[aria-disabled="true"] { cursor: default; }
     const detected = wideLayout || wideVisualViewport || physicalLandscape;
     if (detected) manualLandscape = false;
     const canEnter = detected || manualLandscape;
-    const sideways = currentView !== landing && !wideLayout && canEnter;
+    const needsLandscape = currentView === lab || (activeModule && !activeModule.reading);
+    const sideways = Boolean(needsLandscape && !wideLayout && canEnter);
     const angle = gravityPose?.sideways
       ? gravityPose.angle
       : Math.abs(legacyAngle) === 90 ? legacyAngle : screenOrientation?.angle;
@@ -830,9 +2182,10 @@ button[aria-disabled="true"] { cursor: default; }
       document.body.style.setProperty('--turned-width', height + 'px');
       document.body.style.setProperty('--turned-height', width + 'px');
     }
-    const showPrompt = currentView === lab && !canEnter;
+    const showPrompt = Boolean(needsLandscape && !canEnter);
     rotationPrompt.hidden = !showPrompt;
     lab.hidden = currentView !== lab || showPrompt;
+    moduleView.hidden = currentView !== moduleView || showPrompt;
     document.body.classList.toggle('rotation-open', showPrompt);
     if (showPrompt && !rotationTimer) rotationTimer = window.setInterval(scheduleRotationCheck, 300);
     if (!showPrompt && rotationTimer) {
@@ -840,8 +2193,8 @@ button[aria-disabled="true"] { cursor: default; }
       rotationTimer = 0;
     }
     if (showPrompt && !wasOpen) rotationTitle.focus({ preventScroll: true });
-    if (!showPrompt && wasOpen && currentView === lab && moveFocus) {
-      labTitle.focus({ preventScroll: true });
+    if (!showPrompt && wasOpen && needsLandscape && moveFocus) {
+      (currentView === lab ? labTitle : moduleTitle).focus({ preventScroll: true });
     }
     updatePlayback();
   }
@@ -865,24 +2218,42 @@ button[aria-disabled="true"] { cursor: default; }
 
   function route(moveFocus) {
     const requested = window.location.hash || path.landing;
-    const module = modules.get(requested);
+    const module = modules.get(requested) ?? null;
+    if (module !== activeModule) {
+      disposeModule?.();
+      disposeModule = undefined;
+      moduleContent.replaceChildren();
+    }
     if (module) {
-      placeholderTitle.textContent = module.name;
-      placeholderGroup.textContent = module.group;
-      currentView = placeholder;
+      moduleTitle.textContent = module.name;
+      moduleView.classList.toggle('is-reading', module.reading);
+      currentView = moduleView;
     } else if (requested === path.lab || requested.startsWith(path.module)) {
       currentView = lab;
     } else {
       currentView = landing;
       manualLandscape = false;
     }
+    const needsRender = module && activeModule !== module;
+    activeModule = module;
     landing.hidden = currentView !== landing;
-    placeholder.hidden = currentView !== placeholder;
-    const heading = currentView === lab ? labTitle : currentView === placeholder ? placeholderTitle : landingTitle;
+    const heading = currentView === lab ? labTitle : currentView === moduleView ? moduleTitle : landingTitle;
+    rotationCopy.textContent = module
+      ? '请把手机横过来。若页面仍停在这里，可手动进入模块。'
+      : '请把手机横过来。若页面仍停在这里，可手动进入控制中心。';
+    rotationEnter.textContent = module ? '已横屏，进入模块' : '已横屏，进入控制中心';
+    rotationHome.textContent = module ? '返回控制中心' : '返回首页';
+    rotationHome.setAttribute('href', module ? path.lab : path.landing);
     document.title = currentView === landing ? title : heading.textContent + ' · ' + title;
     window.scrollTo(0, 0);
     syncMotionListener();
     updateRotation(false);
+    if (needsRender) {
+      const screen = window.labModules[module.slug];
+      if (screen) disposeModule = screen.render(moduleContent);
+      else moduleContent.textContent = '这个模块正在制作中。';
+      moduleView.scrollTop = 0;
+    }
     if (moveFocus && rotationPrompt.hidden) heading.focus({ preventScroll: true });
   }
 
@@ -909,7 +2280,7 @@ button[aria-disabled="true"] { cursor: default; }
     swipeStart = null;
   }, { passive: true });
 
-  select('rotation-enter').addEventListener('click', () => {
+  rotationEnter.addEventListener('click', () => {
     manualLandscape = true;
     updateRotation(true);
   });
