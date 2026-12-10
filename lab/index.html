@@ -242,6 +242,28 @@ button[aria-disabled="true"] { cursor: default; }
 .anatomy-picker summary { min-height: 44px; padding-block: .55rem; color: var(--blue); font-weight: 720; cursor: pointer; }
 .anatomy-parts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .4rem; }
 .anatomy-parts button { padding-inline: .36rem; font-size: .9rem; }
+
+@supports (height: 100dvh) {
+  .prediction-grid .module-stage { height: clamp(145px, calc(100dvh - 126px), 228px); }
+}
+.sideways-layout .prediction-grid .module-stage { height: clamp(145px, calc(var(--turned-height) - 126px), 228px); }
+.prediction-legend { display: flex; flex-wrap: wrap; gap: .3rem .9rem; }
+.prediction-legend span { display: inline-flex; gap: .4rem; align-items: center; }
+.prediction-legend i { width: 18px; border-top: 3px solid #b4e9fb; }
+.prediction-legend span + span i { border-top: 2px dashed #9eafc2; }
+.prediction-controls { gap: .56rem; }
+.prediction-controls .module-label { font-size: .87rem; }
+.prediction-controls .segment-set { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.prediction-controls .segment-set button { padding: .34rem .18rem; font-size: .8rem; line-height: 1.25; }
+.prediction-controls .segment-set button span { display: inline-block; }
+.prediction-result { display: grid; gap: .38rem; }
+.prediction-result dl { display: grid; gap: 1px; background: var(--edge); border: 1px solid var(--edge); border-radius: 8px; overflow: hidden; }
+.prediction-result dl > div { display: grid; grid-template-columns: max-content minmax(0, 1fr); align-items: baseline; gap: .48rem; padding: .44rem .52rem; background: #0a1523; }
+.prediction-result dl > div:first-child { background: #142d41; }
+.prediction-result dt { color: var(--dim); font-size: .74rem; }
+.prediction-result dd { font-size: .88rem; line-height: 1.35; }
+.prediction-result dl > div:first-child :is(dt, dd) { color: #d9f4ff; font-weight: 760; }
+
 .validation-tracks { display: grid; gap: .85rem; }
 .validation-track { display: grid; gap: .4rem; }
 .validation-road { position: relative; height: 36px; border: 1px solid #30485e; border-radius: 6px; background: #101e2c; }
@@ -1544,10 +1566,11 @@ button[aria-disabled="true"] { cursor: default; }
   };
 
   const CUES = {
-    stand: { name: '路边站着', focus: 'wait', result: '脚步暂未移动，先关注原地等待。车辆仍需留意接下来的动作。' },
-    turn: { name: '转头看车', focus: 'walk cross', result: '转头可能是在观察来车。沿人行道走和过街都值得关注。' },
-    step: { name: '朝斑马线迈步', focus: 'cross', result: '第一步朝向斑马线，过街路径更值得关注。车辆应预留减速空间。' },
+    stand: { name: '路边站着', focus: 'wait', result: '行人仍站在路缘，脚步还没有给出方向线索。' },
+    turn: { name: '转头看车', focus: 'walk cross', result: '行人转头观察来车，脚仍站在原处，下一步的方向还不确定。' },
+    step: { name: '朝斑马线迈步', focus: 'cross', result: '行人向斑马线迈出第一步，这给出了更明确的方向线索。' },
   };
+  const POSSIBLE_PATHS = { wait: '原地等待', walk: '沿人行道走', cross: '过街' };
 
   function arrow(ctx, start, end, colour, highlighted) {
     drawLine(ctx, [start, end], colour, highlighted ? 3.8 : 2, highlighted ? [] : [5, 6]);
@@ -1558,59 +1581,100 @@ button[aria-disabled="true"] { cursor: default; }
     drawLine(ctx, [left, end, right], colour, highlighted ? 3.8 : 2);
   }
 
-  function drawPrediction(ctx, cue) {
-    const { x, y } = WALKER;
+  function predictionLabel(ctx, word, x, y, colour) {
+    ctx.save();
+    ctx.font = '700 15px system-ui, sans-serif';
+    ctx.strokeStyle = '#0e192b';
+    ctx.lineWidth = 3;
+    ctx.lineJoin = 'round';
+    ctx.strokeText(word, x, y);
+    ctx.fillStyle = colour;
+    ctx.fillText(word, x, y);
+    ctx.restore();
+  }
+
+  function predictionWalker(ctx, x, y, turn, stride) {
+    const headX = x - 6 * turn + 2 * stride;
+    const headY = y - 10 + 2 * turn;
+    if (turn > .05) {
+      drawLine(ctx, [[headX - 7, headY + 3], [x - 39, y + 16]], '#ffcf7c', 2, [3, 5]);
+    }
+
+    const legs = [
+      [[x - 2, y + 6], [x - 5 - 2 * stride, y + 13 - 2 * stride]],
+      [[x + 2, y + 6], [x + 5 + 2 * stride, y + 13 + 8 * stride]],
+    ];
+    for (const leg of legs) {
+      drawLine(ctx, leg, '#0e192b', 6);
+      drawLine(ctx, leg, '#ffe5b3', 3);
+    }
+    drawLine(ctx, [[x - 8, y + 3 + 4 * stride], [x, y - 2], [x + 7 - 3 * turn, y + 3 - 2 * stride]], '#e99c44', 4);
+    drawLine(ctx, [[x, y - 3], [x, y + 6]], '#0e192b', 12);
+    drawLine(ctx, [[x, y - 3], [x, y + 6]], COLOURS.gold, 8);
+    dot(ctx, headX, headY, 7.3, '#0e192b');
+    dot(ctx, headX, headY, 5.6, '#ffe5b3');
+    dot(ctx, headX - 3.1 * turn + stride, headY + 1.8, 1.45, '#6c4428');
+  }
+
+  function drawPrediction(ctx, cue, progress = 1) {
+    const { x } = WALKER;
+    const turn = cue === 'turn' ? progress : 0;
+    const stride = cue === 'step' ? progress : 0;
+    const y = WALKER.y - 8 + 16 * stride;
     const focus = CUES[cue].focus.split(' ');
     road(ctx);
     car(ctx, 65, 127, 47, 21, COLOURS.cyan);
-    label(ctx, '本车', 72, 162, COLOURS.cyan);
+    predictionLabel(ctx, '本车', 72, 165, COLOURS.cyan);
     const waiting = focus.includes('wait');
     ctx.save();
-    ctx.globalAlpha = waiting ? 1 : .45;
+    ctx.globalAlpha = waiting ? 1 : .55;
     ctx.strokeStyle = COLOURS.gold;
     ctx.lineWidth = waiting ? 3 : 1.7;
     ctx.setLineDash(waiting ? [] : [4, 4]);
     ctx.beginPath();
-    ctx.arc(x, y, 13, 0, 2 * Math.PI);
+    ctx.arc(x, y + 2, 20, 0, 2 * Math.PI);
     ctx.stroke();
     ctx.restore();
-    label(ctx, '等待', x + 19, y + 4, COLOURS.gold);
+    predictionLabel(ctx, '等待', x + 26, y + 8, COLOURS.gold);
 
     const walking = focus.includes('walk');
     ctx.save();
-    ctx.globalAlpha = walking ? 1 : .5;
-    arrow(ctx, [x - 15, y], [x - 105, y], COLOURS.purple, walking);
+    ctx.globalAlpha = walking ? 1 : .6;
+    arrow(ctx, [x - 24, y], [x - 118, y], COLOURS.purple, walking);
     ctx.restore();
-    label(ctx, '沿人行道走', x - 100, y - 11, COLOURS.purple);
+    predictionLabel(ctx, '沿人行道走', x - 116, y - 10, COLOURS.purple);
 
     const crossing = focus.includes('cross');
     ctx.save();
-    ctx.globalAlpha = crossing ? 1 : .5;
-    arrow(ctx, [x, y + 17], [x, 167], COLOURS.green, crossing);
+    ctx.globalAlpha = crossing ? 1 : .6;
+    arrow(ctx, [x, y + 24], [x, 165], COLOURS.green, crossing);
     ctx.restore();
-    label(ctx, '过街', x + 13, 111, COLOURS.green);
-    pedestrian(ctx, x, y);
-
-    if (cue === 'turn') drawLine(ctx, [[x - 8, y - 8], [x - 28, y + 12]], COLOURS.gold, 2, [3, 3]);
-    if (cue === 'step') dot(ctx, x + 6, y + 14, 2.6, COLOURS.gold);
+    predictionLabel(ctx, '过街', x + 16, 111, COLOURS.green);
+    predictionWalker(ctx, x, y, turn, stride);
   }
 
   window.labModules.prediction = {
     render(root) {
       root.innerHTML = `
-        <div class="module-grid">
+        <div class="module-grid prediction-grid">
           <section class="module-panel" aria-label="候选路径演示">
             <div class="module-stage"><canvas data-prediction-view role="img" aria-label="候选路径包括等待、沿人行道走和过街"></canvas></div>
-            <p class="module-note">实线是这条线索下更值得关注的路径，虚线是其他可能。</p>
+            <p class="module-note prediction-legend"><span><i aria-hidden="true"></i>重点关注</span><span><i aria-hidden="true"></i>仍有可能</span></p>
           </section>
-          <section class="module-panel" aria-label="行为预测控制">
-            <p class="module-label">选择你看到的动作</p>
+          <section class="module-panel prediction-controls" aria-label="行为预测控制">
+            <h2 class="module-label">选择行人动作</h2>
             <div class="segment-set" role="group" aria-label="行人动作">
-              <button type="button" data-cue="stand" aria-pressed="true">路边站着</button>
-              <button type="button" data-cue="turn" aria-pressed="false">转头看车</button>
-              <button type="button" data-cue="step" aria-pressed="false">朝斑马线迈步</button>
+              <button type="button" data-cue="stand" aria-pressed="true"><span>路边</span><span>站着</span></button>
+              <button type="button" data-cue="turn" aria-pressed="false"><span>转头</span><span>看车</span></button>
+              <button type="button" data-cue="step" aria-pressed="false"><span>迈向</span><span>斑马线</span></button>
             </div>
-            <p class="module-note" data-prediction-result aria-live="polite"></p>
+            <div class="prediction-result" aria-live="polite" aria-atomic="true">
+              <dl>
+                <div><dt>重点关注</dt><dd data-prediction-focus></dd></div>
+                <div><dt>仍有可能</dt><dd data-prediction-alternatives></dd></div>
+              </dl>
+              <p class="module-note" data-prediction-result></p>
+            </div>
           </section>
           <details class="module-panel module-wide module-details">
             <summary>行人意图怎么研究？</summary>
@@ -1620,20 +1684,57 @@ button[aria-disabled="true"] { cursor: default; }
         </div>`;
 
       let cue = 'stand';
+      let motionProgress = 1;
+      let motionFrame = 0;
       const canvas = root.querySelector('[data-prediction-view]');
+      const focus = root.querySelector('[data-prediction-focus]');
+      const alternatives = root.querySelector('[data-prediction-alternatives]');
       const result = root.querySelector('[data-prediction-result]');
-      const graphic = canvasView(canvas, (ctx) => drawPrediction(ctx, cue));
+      const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+      const graphic = canvasView(canvas, (ctx) => drawPrediction(ctx, cue, motionProgress));
 
       function update() {
         const observation = CUES[cue];
-        canvas.setAttribute('aria-label', `行人${observation.name}。候选路径包括等待、沿人行道走和过街。${observation.result}`);
+        const priority = observation.focus.split(' ');
+        focus.textContent = priority.map(path => POSSIBLE_PATHS[path]).join('、');
+        alternatives.textContent = Object.entries(POSSIBLE_PATHS)
+          .filter(([path]) => !priority.includes(path))
+          .map(([, name]) => name).join('、');
+        canvas.setAttribute('aria-label', `行人${observation.name}。重点关注${focus.textContent}，仍有可能${alternatives.textContent}。`);
         result.textContent = observation.result;
-        graphic.draw();
       }
 
-      selectButtonGroup(root, 'data-cue', (selected) => { cue = selected; update(); });
+      function playAction() {
+        cancelAnimationFrame(motionFrame);
+        motionFrame = 0;
+        if (cue === 'stand' || reducedMotion.matches) {
+          motionProgress = 1;
+          graphic.draw();
+          return;
+        }
+
+        const startTime = performance.now();
+        function step(now) {
+          motionProgress = Math.min((now - startTime) / 550, 1);
+          graphic.draw();
+          motionFrame = motionProgress < 1 ? requestAnimationFrame(step) : 0;
+        }
+        motionProgress = 0;
+        graphic.draw();
+        motionFrame = requestAnimationFrame(step);
+      }
+
+      selectButtonGroup(root, 'data-cue', (selected) => {
+        cue = selected;
+        update();
+        playAction();
+      });
       update();
-      return graphic.dispose;
+      graphic.draw();
+      return () => {
+        cancelAnimationFrame(motionFrame);
+        graphic.dispose();
+      };
     },
   };
 })();
