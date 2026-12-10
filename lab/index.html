@@ -21,7 +21,7 @@
 * { box-sizing: border-box; }
 html { background: var(--bg); }
 body { margin: 0; font: 1rem/1.5 var(--font); color: var(--ink); }
-body.rotation-open, body.sideways-layout { overflow: hidden; }
+body.rotation-open { overflow: hidden; }
 [hidden] { display: none !important; }
 h1, h2, p, dl, dd { margin: 0; }
 a { color: inherit; text-decoration: none; }
@@ -130,20 +130,33 @@ button[aria-disabled="true"] { cursor: default; }
 .metrics .decision-metric strong { font-size: .84rem; color: var(--blue); }
 .lab-cta { display: flex; flex: none; margin: .55rem .46rem 0; padding-inline: .26rem; font-size: .84rem; }
 
+.sideways-layout .lab-frame {
+  --turned-width: 100vh;
+  --turned-height: 100vw;
+  position: fixed; inset: 0 0 auto; height: var(--turned-width);
+  overflow: hidden;
+  overflow: clip;
+}
+@supports (height: 100dvh) {
+  .sideways-layout .lab-frame { --turned-width: 100dvh; }
+}
 .sideways-layout .lab, .sideways-layout .module-shell {
-  position: fixed; top: 0; left: 0; overflow: auto;
-  width: var(--turned-width, 100vh); height: var(--turned-height, 100vw); min-height: 0;
+  position: absolute; top: 0; left: 0;
+  width: var(--turned-width); height: var(--turned-height); min-height: 0;
   transform-origin: top left;
-  transform: translateX(var(--turned-height, 100vw)) rotate(90deg);
+  transform: translateX(var(--turned-height)) rotate(90deg);
 }
 .sideways-layout.reverse-landscape .lab, .sideways-layout.reverse-landscape .module-shell {
-  transform: translateY(var(--turned-width, 100vh)) rotate(-90deg);
+  transform: translateY(var(--turned-width)) rotate(-90deg);
 }
 .sideways-layout .lab-header { padding-block: 0; padding-inline: max(14px, env(safe-area-inset-top), env(safe-area-inset-bottom)); }
-.sideways-layout .dashboard { height: calc(var(--turned-height, 100vw) - 49px); padding-inline: max(12px, env(safe-area-inset-top), env(safe-area-inset-bottom)); padding-bottom: 12px; }
+.sideways-layout .dashboard { height: calc(var(--turned-height) - 49px); padding-inline: max(12px, env(safe-area-inset-top), env(safe-area-inset-bottom)); padding-bottom: 12px; }
 
 .module-shell { background: radial-gradient(ellipse at 28% 0%, #13283b, transparent 58%), var(--bg); }
 .module-shell .lab-header { position: sticky; z-index: 2; top: 0; }
+.sideways-layout .module-shell { display: grid; grid-template-rows: auto minmax(0, 1fr); }
+.sideways-layout .module-shell .lab-header { position: relative; }
+.sideways-layout .module-scroll { overflow-y: auto; }
 .module-content {
   width: min(100%, 1050px); margin-inline: auto;
   padding: 12px max(12px, env(safe-area-inset-right)) max(24px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left));
@@ -283,6 +296,7 @@ button[aria-disabled="true"] { cursor: default; }
     <noscript><p class="noscript-notice">开启 JavaScript 即可进入互动控制中心。</p></noscript>
   </section>
 
+  <div id="lab-frame" class="lab-frame">
   <section id="lab-view" class="view lab" aria-labelledby="lab-title" hidden>
     <header class="lab-header">
       <div class="lab-brand">
@@ -333,14 +347,17 @@ button[aria-disabled="true"] { cursor: default; }
       <div class="lab-brand"><span class="mark" aria-hidden="true"><i></i></span><h1 id="module-title" tabindex="-1"></h1></div>
       <a class="subtle header-link" id="back-to-lab" href="#/lab">返回控制中心</a>
     </header>
-    <main id="module-content" class="module-content"></main>
+    <main id="module-scroll" class="module-scroll">
+      <div id="module-content" class="module-content"></div>
+    </main>
   </section>
+  </div>
 
   <section id="rotation-prompt" class="rotation-overlay" aria-labelledby="rotation-title" aria-describedby="rotation-copy" hidden>
     <div class="rotation-card">
       <div class="rotation-icon" aria-hidden="true"><i></i><i></i></div>
       <h2 id="rotation-title" tabindex="-1">请横屏查看</h2>
-      <p id="rotation-copy">请把手机横过来。若页面仍停在这里，可手动进入控制中心。</p>
+      <p id="rotation-copy">请关闭竖屏锁定并横放手机。若页面仍停在这里，可手动进入控制中心。</p>
       <button class="primary" id="rotation-enter" type="button">已横屏，进入控制中心</button>
       <button class="subtle" id="enable-motion" type="button" hidden>启用姿态检测</button>
       <p id="motion-status" class="motion-status" role="status"></p>
@@ -2088,6 +2105,7 @@ button[aria-disabled="true"] { cursor: default; }
   const landing = select('landing-view');
   const lab = select('lab-view');
   const moduleView = select('module-view');
+  const moduleScroll = select('module-scroll');
   const moduleContent = select('module-content');
   const landingTitle = select('landing-title');
   const labTitle = select('lab-title');
@@ -2176,12 +2194,6 @@ button[aria-disabled="true"] { cursor: default; }
       : Math.abs(legacyAngle) === 90 ? legacyAngle : screenOrientation?.angle;
     document.body.classList.toggle('sideways-layout', sideways);
     document.body.classList.toggle('reverse-landscape', sideways && (angle === -90 || angle === 270));
-    if (sideways) {
-      const height = atDefaultZoom ? visualViewport.height : window.innerHeight;
-      const width = atDefaultZoom ? visualViewport.width : window.innerWidth;
-      document.body.style.setProperty('--turned-width', height + 'px');
-      document.body.style.setProperty('--turned-height', width + 'px');
-    }
     const showPrompt = Boolean(needsLandscape && !canEnter);
     rotationPrompt.hidden = !showPrompt;
     lab.hidden = currentView !== lab || showPrompt;
@@ -2239,8 +2251,8 @@ button[aria-disabled="true"] { cursor: default; }
     landing.hidden = currentView !== landing;
     const heading = currentView === lab ? labTitle : currentView === moduleView ? moduleTitle : landingTitle;
     rotationCopy.textContent = module
-      ? '请把手机横过来。若页面仍停在这里，可手动进入模块。'
-      : '请把手机横过来。若页面仍停在这里，可手动进入控制中心。';
+      ? '请关闭竖屏锁定并横放手机。若页面仍停在这里，可手动进入模块。'
+      : '请关闭竖屏锁定并横放手机。若页面仍停在这里，可手动进入控制中心。';
     rotationEnter.textContent = module ? '已横屏，进入模块' : '已横屏，进入控制中心';
     rotationHome.textContent = module ? '返回控制中心' : '返回首页';
     rotationHome.setAttribute('href', module ? path.lab : path.landing);
@@ -2252,7 +2264,7 @@ button[aria-disabled="true"] { cursor: default; }
       const screen = window.labModules[module.slug];
       if (screen) disposeModule = screen.render(moduleContent);
       else moduleContent.textContent = '这个模块正在制作中。';
-      moduleView.scrollTop = 0;
+      moduleScroll.scrollTop = 0;
     }
     if (moveFocus && rotationPrompt.hidden) heading.focus({ preventScroll: true });
   }
