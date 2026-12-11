@@ -249,7 +249,7 @@ button[aria-disabled="true"] { cursor: default; }
 .sideways-layout :is(.prediction-grid, .decision-grid) .module-stage { height: clamp(145px, calc(var(--turned-height) - 126px), 228px); }
 .prediction-legend { display: flex; flex-wrap: wrap; gap: .3rem .9rem; }
 .prediction-legend span { display: inline-flex; gap: .4rem; align-items: center; }
-.prediction-legend i { width: 18px; border-top: 3px solid #b4e9fb; }
+.prediction-legend i { width: 18px; border-top: 3px dashed #b4e9fb; }
 .prediction-legend span + span i { border-top: 2px dashed #9eafc2; }
 .prediction-controls { gap: .56rem; }
 .prediction-controls .module-label { font-size: .87rem; }
@@ -2415,13 +2415,19 @@ window.a06Views = Object.create(null);
   };
   const POSSIBLE_PATHS = { wait: '原地等待', walk: '沿人行道走', cross: '过街' };
 
-  function arrow(ctx, start, end, colour, highlighted) {
-    drawLine(ctx, [start, end], colour, highlighted ? 3.8 : 2, highlighted ? [] : [5, 6]);
-    const angle = Math.atan2(end[1] - start[1], end[0] - start[0]);
-    const radius = highlighted ? 11 : 8;
-    const left = [end[0] - radius * Math.cos(angle - .55), end[1] - radius * Math.sin(angle - .55)];
-    const right = [end[0] - radius * Math.cos(angle + .55), end[1] - radius * Math.sin(angle + .55)];
-    drawLine(ctx, [left, end, right], colour, highlighted ? 3.8 : 2);
+  function predictionArrow(ctx, start, end, colour, highlighted, progress) {
+    const distance = highlighted ? progress : 1;
+    if (distance <= 0) return;
+    const dx = end[0] - start[0];
+    const dy = end[1] - start[1];
+    const tip = [start[0] + dx * distance, start[1] + dy * distance];
+    const weight = highlighted ? 3.8 : 2;
+    const angle = Math.atan2(dy, dx);
+    const radius = Math.min(highlighted ? 11 : 8, Math.hypot(dx, dy) * distance);
+    const left = [tip[0] - radius * Math.cos(angle - .55), tip[1] - radius * Math.sin(angle - .55)];
+    const right = [tip[0] - radius * Math.cos(angle + .55), tip[1] - radius * Math.sin(angle + .55)];
+    drawLine(ctx, [start, tip], colour, weight, highlighted ? [7, 7] : [5, 6]);
+    drawLine(ctx, [left, tip, right], colour, weight);
   }
 
   function predictionLabel(ctx, word, x, y, colour) {
@@ -2436,34 +2442,9 @@ window.a06Views = Object.create(null);
     ctx.restore();
   }
 
-  function predictionWalker(ctx, x, y, turn, stride) {
-    const headX = x - 6 * turn + 2 * stride;
-    const headY = y - 10 + 2 * turn;
-    if (turn > .05) {
-      drawLine(ctx, [[headX - 7, headY + 3], [x - 39, y + 16]], '#ffcf7c', 2, [3, 5]);
-    }
-
-    const legs = [
-      [[x - 2, y + 6], [x - 5 - 2 * stride, y + 13 - 2 * stride]],
-      [[x + 2, y + 6], [x + 5 + 2 * stride, y + 13 + 8 * stride]],
-    ];
-    for (const leg of legs) {
-      drawLine(ctx, leg, '#0e192b', 6);
-      drawLine(ctx, leg, '#ffe5b3', 3);
-    }
-    drawLine(ctx, [[x - 8, y + 3 + 4 * stride], [x, y - 2], [x + 7 - 3 * turn, y + 3 - 2 * stride]], '#e99c44', 4);
-    drawLine(ctx, [[x, y - 3], [x, y + 6]], '#0e192b', 12);
-    drawLine(ctx, [[x, y - 3], [x, y + 6]], COLOURS.gold, 8);
-    dot(ctx, headX, headY, 7.3, '#0e192b');
-    dot(ctx, headX, headY, 5.6, '#ffe5b3');
-    dot(ctx, headX - 3.1 * turn + stride, headY + 1.8, 1.45, '#6c4428');
-  }
-
   function drawPrediction(ctx, cue, progress = 1) {
     const { x } = WALKER;
-    const turn = cue === 'turn' ? progress : 0;
-    const stride = cue === 'step' ? progress : 0;
-    const y = WALKER.y - 8 + 16 * stride;
+    const y = WALKER.y + (cue === 'step' ? 8 : -8);
     const focus = CUES[cue].focus.split(' ');
     road(ctx);
     car(ctx, 65, 127, 47, 21, COLOURS.cyan);
@@ -2483,17 +2464,17 @@ window.a06Views = Object.create(null);
     const walking = focus.includes('walk');
     ctx.save();
     ctx.globalAlpha = walking ? 1 : .6;
-    arrow(ctx, [x - 24, y], [x - 118, y], COLOURS.purple, walking);
+    predictionArrow(ctx, [x - 24, y], [x - 118, y], COLOURS.purple, walking, progress);
     ctx.restore();
     predictionLabel(ctx, '沿人行道走', x - 116, y - 10, COLOURS.purple);
 
     const crossing = focus.includes('cross');
     ctx.save();
     ctx.globalAlpha = crossing ? 1 : .6;
-    arrow(ctx, [x, y + 24], [x, 165], COLOURS.green, crossing);
+    predictionArrow(ctx, [x, y + 24], [x, 165], COLOURS.green, crossing, progress);
     ctx.restore();
     predictionLabel(ctx, '过街', x + 16, 111, COLOURS.green);
-    predictionWalker(ctx, x, y, turn, stride);
+    dot(ctx, x, y, 7.5, COLOURS.gold);
   }
 
   window.labModules.prediction = {
@@ -2558,7 +2539,8 @@ window.a06Views = Object.create(null);
 
         const startTime = performance.now();
         function step(now) {
-          motionProgress = Math.min((now - startTime) / 550, 1);
+          const elapsed = Math.min((now - startTime) / 850, 1);
+          motionProgress = 1 - (1 - elapsed) ** 2;
           graphic.draw();
           motionFrame = motionProgress < 1 ? requestAnimationFrame(step) : 0;
         }
