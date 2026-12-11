@@ -2803,6 +2803,8 @@ window.a06Views = Object.create(null);
   const roadExample = samples[4];
   const totalRounds = 10;
   const learningRate = 1.2;
+  const arrowDuration = 640;
+  const valueDuration = 400;
   const stages = ['读入样本', '给出预测', '计算损失', '反向传播', '更新参数'];
 
   function createModel() {
@@ -2864,8 +2866,10 @@ window.a06Views = Object.create(null);
   }
 
   const percentage = value => `${Math.round(value * 100)}%`;
+  const decimal = value => value.toFixed(2);
+  const interpolate = (from, to, progress) => from + (to - from) * progress;
 
-  function drawNetwork(canvas, model, features, prediction, phase) {
+  function drawNetwork(canvas, model, features, prediction, phase, effects = {}) {
     const ctx = canvas.getContext('2d');
     if (!ctx) return;
     const width = 504;
@@ -2874,6 +2878,10 @@ window.a06Views = Object.create(null);
     const hidden = [[252, 63], [252, 110], [252, 157]];
     const output = [425, 110];
     const reverse = phase === 3;
+    const directional = phase === 1 || reverse;
+    const arrowProgress = effects.arrowProgress ?? 1;
+    const firstLink = Math.min(1, arrowProgress * 2);
+    const secondLink = Math.max(0, arrowProgress * 2 - 1);
     ctx.setTransform(canvas.width / width, 0, 0, canvas.height / height, 0, 0);
     ctx.clearRect(0, 0, width, height);
     ctx.textAlign = 'center';
@@ -2885,27 +2893,48 @@ window.a06Views = Object.create(null);
       ctx.fillText(text, x, y);
     }
 
-    function link(from, to, weight, focus) {
+    function link(from, to, weight, progress, focusWeight = false) {
       const start = reverse ? to : from;
       const stop = reverse ? from : to;
       const angle = Math.atan2(stop[1] - start[1], stop[0] - start[0]);
-      const endX = stop[0] - Math.cos(angle) * 24;
-      const endY = stop[1] - Math.sin(angle) * 24;
+      const directionX = Math.cos(angle);
+      const directionY = Math.sin(angle);
+      const startX = start[0] + directionX * 21;
+      const startY = start[1] + directionY * 21;
+      const endX = stop[0] - directionX * 23;
+      const endY = stop[1] - directionY * 23;
       ctx.beginPath();
-      ctx.moveTo(start[0], start[1]);
+      ctx.moveTo(startX, startY);
       ctx.lineTo(endX, endY);
-      ctx.lineWidth = focus ? 3 : Math.min(2.2, 1 + Math.abs(weight));
-      ctx.strokeStyle = focus ? (reverse ? '#f8ba84' : '#71e9db') : '#31536c';
+      ctx.lineWidth = focusWeight ? 2.7 : Math.min(2.2, 1 + Math.abs(weight));
+      ctx.strokeStyle = focusWeight ? '#ffd17c' : '#31536c';
       ctx.stroke();
-      if (!focus) return;
+      if (!progress) return;
+      const tipX = interpolate(startX, endX, progress);
+      const tipY = interpolate(startY, endY, progress);
+      const arrowSize = Math.min(9, Math.hypot(tipX - startX, tipY - startY) / 2);
+      ctx.lineWidth = 3;
+      ctx.strokeStyle = reverse ? '#f8ba84' : '#71e9db';
       ctx.beginPath();
-      ctx.moveTo(endX - Math.cos(angle - .55) * 9, endY - Math.sin(angle - .55) * 9);
-      ctx.lineTo(endX, endY);
-      ctx.lineTo(endX - Math.cos(angle + .55) * 9, endY - Math.sin(angle + .55) * 9);
+      ctx.moveTo(startX, startY);
+      ctx.lineTo(tipX, tipY);
+      ctx.moveTo(tipX - Math.cos(angle - .55) * arrowSize, tipY - Math.sin(angle - .55) * arrowSize);
+      ctx.lineTo(tipX, tipY);
+      ctx.lineTo(tipX - Math.cos(angle + .55) * arrowSize, tipY - Math.sin(angle + .55) * arrowSize);
       ctx.stroke();
     }
 
-    function node([x, y], value, caption, highlighted) {
+    function node([x, y], value, caption, highlighted, pulse = 0) {
+      if (pulse > 0) {
+        ctx.save();
+        ctx.globalAlpha = .76 * pulse;
+        ctx.beginPath();
+        ctx.arc(x, y, 24 - 2 * pulse, 0, 2 * Math.PI);
+        ctx.lineWidth = 2.2;
+        ctx.strokeStyle = '#ffd17c';
+        ctx.stroke();
+        ctx.restore();
+      }
       ctx.beginPath();
       ctx.arc(x, y, 20, 0, 2 * Math.PI);
       ctx.fillStyle = highlighted ? '#16464b' : '#142d43';
@@ -2913,7 +2942,7 @@ window.a06Views = Object.create(null);
       ctx.lineWidth = highlighted ? 2 : 1.5;
       ctx.strokeStyle = highlighted ? '#84f0dc' : '#527791';
       ctx.stroke();
-      label(value, x, y, 14, '#eef8ff', 650);
+      label(value, x, y, 14 + 2 * pulse, pulse ? '#fff1c7' : '#eef8ff', 650);
       if (caption) label(caption, x, y + 30, 13, '#afc7d9');
     }
 
@@ -2921,13 +2950,17 @@ window.a06Views = Object.create(null);
     label('隐藏层', hidden[0][0], 24, 16, '#96afff', 700);
     label('输出层', output[0], 24, 16, '#96afff', 700);
     hidden.forEach((point, index) => {
-      inputs.forEach((input, inputIndex) => link(input, point, model.hiddenWeights[index][inputIndex], index === 0 && inputIndex === 0));
-      link(point, output, model.outputWeights[index], index === 0 && phase !== 4);
+      inputs.forEach((input, inputIndex) => {
+        const featured = index === 0 && inputIndex === 0;
+        link(input, point, model.hiddenWeights[index][inputIndex],
+          directional && featured ? (reverse ? secondLink : firstLink) : 0, phase === 4 && featured);
+      });
+      link(point, output, model.outputWeights[index], directional && index === 0 ? (reverse ? firstLink : secondLink) : 0);
     });
-    node(inputs[0], features[0].toFixed(2), '轮廓特征', phase <= 1);
-    node(inputs[1], features[1].toFixed(2), '姿态特征', phase <= 1);
-    hidden.forEach((point, index) => node(point, prediction.hidden[index].toFixed(2), '', index === 0));
-    node(output, percentage(prediction.probability), '行人得分', phase >= 1);
+    node(inputs[0], decimal(features[0]), '轮廓特征', phase <= 1);
+    node(inputs[1], decimal(features[1]), '姿态特征', phase <= 1);
+    hidden.forEach((point, index) => node(point, decimal(prediction.hidden[index]), '', index === 0, effects.hiddenPulses?.[index]));
+    node(output, percentage(prediction.probability), '行人得分', phase >= 1, effects.scorePulse);
   }
 
   function network(root, assets = {}) {
@@ -2991,6 +3024,7 @@ window.a06Views = Object.create(null);
     const roundOutput = root.querySelector('[data-a06-net-round]');
     const phaseOutput = root.querySelector('[data-a06-net-phase]');
     const explanationOutput = root.querySelector('[data-a06-net-explanation]');
+    const motionPreference = window.matchMedia('(prefers-reduced-motion: reduce)');
     if (assets.road) {
       sample.querySelector('img').src = assets.road;
       sample.hidden = false;
@@ -3006,6 +3040,8 @@ window.a06Views = Object.create(null);
     let visible = false;
     let playing = true;
     let timer;
+    let visualFrame;
+    let latestPrediction;
 
     function describe(prediction) {
       const text = [
@@ -3021,9 +3057,56 @@ window.a06Views = Object.create(null);
       return [stages[phase], text[phase]];
     }
 
-    function render() {
+    function stopAnimation() {
+      cancelAnimationFrame(visualFrame);
+      visualFrame = undefined;
+    }
+
+    function paintNetwork(prediction, animate) {
+      stopAnimation();
+      const previous = latestPrediction;
+      latestPrediction = prediction;
       const { features } = roadExample;
-      const prediction = predict(model, features);
+      const draw = (values = prediction, effects) => drawNetwork(canvas, model, features, values, phase, effects);
+      if (!animate || !visible || motionPreference.matches) {
+        draw();
+        return;
+      }
+      const arrows = phase === 1 || phase === 3;
+      const changedHidden = prediction.hidden.map((value, index) => decimal(value) !== decimal(previous.hidden[index]));
+      const changedScore = percentage(prediction.probability) !== percentage(previous.probability);
+      const changed = changedScore || changedHidden.some(Boolean);
+      if (!arrows && !changed) {
+        draw();
+        return;
+      }
+      const start = performance.now();
+      const duration = Math.max(arrows ? arrowDuration : 0, changed ? valueDuration : 0);
+
+      function animateFrame(now) {
+        const elapsed = Math.max(0, now - start);
+        if (elapsed >= duration || motionPreference.matches) {
+          visualFrame = undefined;
+          draw();
+          return;
+        }
+        const ratio = Math.min(1, elapsed / valueDuration);
+        const eased = 1 - (1 - ratio) ** 2;
+        draw({
+          hidden: prediction.hidden.map((value, index) => interpolate(previous.hidden[index], value, eased)),
+          probability: interpolate(previous.probability, prediction.probability, eased),
+        }, {
+          arrowProgress: arrows ? Math.min(1, elapsed / arrowDuration) : 1,
+          hiddenPulses: changedHidden.map(value => value ? 1 - eased : 0),
+          scorePulse: changedScore ? 1 - eased : 0,
+        });
+        visualFrame = requestAnimationFrame(animateFrame);
+      }
+      animateFrame(start);
+    }
+
+    function render(animate = false) {
+      const prediction = predict(model, roadExample.features);
       const [title, explanation] = describe(prediction);
       steps.forEach((step, index) => {
         if (index === phase) step.setAttribute('aria-current', 'step');
@@ -3036,7 +3119,7 @@ window.a06Views = Object.create(null);
       phaseOutput.textContent = title;
       explanationOutput.textContent = explanation;
       startButton.textContent = round === totalRounds ? '再学一遍' : playing ? '暂停' : '继续学习';
-      drawNetwork(canvas, model, features, prediction, phase);
+      paintNetwork(prediction, animate);
     }
 
     function schedule() {
@@ -3062,7 +3145,7 @@ window.a06Views = Object.create(null);
         lastLoss = meanLoss(model);
         round += 1;
       }
-      render();
+      render(true);
       schedule();
     }
 
@@ -3080,6 +3163,7 @@ window.a06Views = Object.create(null);
     function setVisible(nextVisible) {
       if (visible === nextVisible) return;
       visible = nextVisible;
+      if (!visible && visualFrame !== undefined) paintNetwork(latestPrediction, false);
       schedule();
     }
 
