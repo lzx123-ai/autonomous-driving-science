@@ -517,11 +517,30 @@ button[aria-disabled="true"] { cursor: default; }
 .a06-comparison > p { margin: 0; font-size: .76rem; min-height: 2.25em; }
 .a06-sync-status { color: var(--a06-accent); font-size: .82rem; font-weight: 700; }
 .a06-pair + .a06-controls { justify-content: end; }
-.cluster-legend { display: flex; gap: .38rem .82rem; flex-wrap: wrap; color: var(--a06-muted); font-size: .75rem; }
+.cluster-layout { grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); align-items: start; }
+.cluster-stage canvas {
+  max-height: clamp(140px, calc(var(--turned-height, 100dvh) - 190px), 252px);
+  object-fit: contain;
+  background: #0b1624;
+}
+.cluster-legend { display: flex; gap: .28rem .64rem; flex-wrap: wrap; color: var(--a06-muted); font-size: .75rem; }
 .cluster-legend span { display: inline-flex; align-items: center; gap: .3rem; }
+.cluster-stage.is-settled .cluster-legend span:not(:last-child) { color: #edf7fc; font-weight: 710; }
 .cluster-legend i { display: inline-block; width: .63rem; height: .63rem; background: var(--cluster-color); }
 .cluster-key-a { border-radius: 50%; }
 .cluster-key-b { clip-path: polygon(50% 0, 100% 100%, 0 100%); }
+.cluster-results { display: grid; gap: .25rem; list-style: none; margin: 0; padding: 0; }
+.cluster-results li {
+  display: grid;
+  gap: .08rem;
+  padding: .3rem .43rem;
+  border-inline-start: 2px solid var(--cluster-color);
+  border-radius: 0 5px 5px 0;
+  background: #0b1c26;
+  color: var(--a06-muted);
+  font-size: .74rem;
+}
+.cluster-results strong { color: var(--cluster-color); font-size: .82rem; }
 .a06-reward-actions, .a06-reward-metrics { display: grid; gap: .31rem; font-size: .85rem; color: var(--a06-muted); }
 .a06-reward-policy ul { display: grid; gap: .25rem; margin: 0; padding-inline-start: 1.1rem; color: var(--a06-muted); font-size: .82rem; }
 .a06-reward-policy strong { color: var(--a06-accent); }
@@ -3004,14 +3023,14 @@ window.a06Views = Object.create(null);
       context.moveTo(x, plot.top);
       context.lineTo(x, plot.top + plot.height);
       context.stroke();
-      context.fillText(speed, x, plot.top + plot.height + 12);
+      context.fillText(speed, x, plot.top + plot.height + 17);
     }
 
     context.font = '600 12px system-ui, sans-serif';
     context.textAlign = 'left';
     context.fillText('停车时长（秒）', 10, 12);
     context.textAlign = 'right';
-    context.fillText('接近路口平均车速（公里/小时）', plot.left + plot.width, 189);
+    context.fillText('接近路口平均车速（公里/小时）', plot.left + plot.width, 193);
   }
 
   function drawRecord(context, point, group) {
@@ -3054,26 +3073,130 @@ window.a06Views = Object.create(null);
     context.fillText(groups[group].name, x, y);
   }
 
+  function convexHull(vertices) {
+    if (vertices.length < 3) return vertices;
+    const sorted = vertices.slice().sort(([aX, aY], [bX, bY]) => aX - bX || aY - bY);
+    function edge(list) {
+      const hull = [];
+      for (const [x, y] of list) {
+        while (hull.length >= 2) {
+          const [aX, aY] = hull[hull.length - 2];
+          const [bX, bY] = hull[hull.length - 1];
+          if ((bX - aX) * (y - aY) - (bY - aY) * (x - aX) > 0) break;
+          hull.pop();
+        }
+        hull.push([x, y]);
+      }
+      return hull.slice(0, -1);
+    }
+    return edge(sorted).concat(edge(sorted.reverse()));
+  }
+
+  function drawClusterOutlines(context, membership, opacity) {
+    if (!membership || opacity <= 0) return;
+    const padding = 9;
+    context.save();
+    context.lineWidth = 1.8;
+    groups.forEach(({ color }, group) => {
+      const hull = convexHull(points.filter((_, i) => membership[i] === group).map(plotPoint));
+      if (hull.length === 0) return;
+      context.beginPath();
+      if (hull.length === 1) {
+        context.arc(hull[0][0], hull[0][1], padding, 0, 2 * Math.PI);
+      } else {
+        // Join the padded edges with a round corner around each hull vertex.
+        const angles = hull.map(([x, y], i) => {
+          const [nextX, nextY] = hull[(i + 1) % hull.length];
+          return Math.atan2(x - nextX, nextY - y);
+        });
+        hull.forEach(([x, y], i) => {
+          context.arc(x, y, padding, angles[(i - 1 + hull.length) % hull.length], angles[i]);
+        });
+      }
+      context.closePath();
+      context.fillStyle = color;
+      context.globalAlpha = opacity * .13;
+      context.fill();
+      context.strokeStyle = color;
+      context.globalAlpha = opacity * .82;
+      context.stroke();
+    });
+    context.restore();
+  }
+
+  function drawClusterMovement(context, previousCenters, centers) {
+    if (!previousCenters) return;
+    context.save();
+    context.lineCap = 'round';
+    context.lineJoin = 'round';
+    previousCenters.forEach((point, i) => {
+      const [startX, startY] = plotPoint(point);
+      const [endX, endY] = plotPoint(centers[i]);
+      const distance = Math.hypot(endX - startX, endY - startY);
+      if (distance < 1.2) return;
+      const dx = (endX - startX) / distance;
+      const dy = (endY - startY) / distance;
+      // Keep short direction arrows visible beside the center marker.
+      const offset = distance < 24 ? 12 : 0;
+      const length = offset ? Math.max(11, distance) : distance - 7;
+      const x = startX + dy * offset;
+      const y = startY - dx * offset;
+      const tipX = x + dx * length;
+      const tipY = y + dy * length;
+      context.beginPath();
+      context.moveTo(x, y);
+      context.lineTo(tipX, tipY);
+      context.moveTo(tipX - dx * 5 + dy * 3.5, tipY - dy * 5 - dx * 3.5);
+      context.lineTo(tipX, tipY);
+      context.lineTo(tipX - dx * 5 - dy * 3.5, tipY - dy * 5 + dx * 3.5);
+      context.strokeStyle = '#0b1624';
+      context.lineWidth = 4;
+      context.stroke();
+      context.strokeStyle = groups[i].color;
+      context.lineWidth = 2;
+      context.stroke();
+    });
+    context.restore();
+  }
+
+  function drawChangedRecords(context, changedIndices, membership) {
+    if (!changedIndices?.length) return;
+    context.save();
+    context.lineWidth = 1.75;
+    changedIndices.forEach(i => {
+      const [x, y] = plotPoint(points[i]);
+      context.beginPath();
+      context.arc(x, y, 8, 0, 2 * Math.PI);
+      context.strokeStyle = groups[membership[i]].color;
+      context.globalAlpha = .9;
+      context.stroke();
+    });
+    context.restore();
+  }
+
   function renderClustering(root) {
     root.innerHTML = `
       <div class="a06-grid cluster-layout">
         <figure class="a06-visual a06-panel cluster-stage">
-          <canvas width="720" height="400" role="img" data-cluster-canvas aria-label="路口行驶记录散点图。横轴是接近路口时的平均车速，纵轴是停车时长。"></canvas>
-          <figcaption class="cluster-legend" data-cluster-legend></figcaption>
+          <canvas width="720" height="400" role="img" data-cluster-canvas
+            aria-label="路口行驶记录散点图。横轴是接近路口时的平均车速，纵轴是停车时长。"
+            aria-describedby="cluster-status cluster-legend"></canvas>
+          <figcaption class="cluster-legend" id="cluster-legend" data-cluster-legend></figcaption>
         </figure>
         <div class="a06-side a06-panel">
-          <h3>没有标签，怎么把相似的记录放到一起？</h3>
-          <p>每个点代表一辆车经过路口的一次记录。选定组数后，K-means 把每个点分给最近的中心，再把中心移到组内各点的平均位置。重复这两步，直到分组稳定。</p>
+          <h3>相似的路口记录怎么分组？</h3>
           <div class="a06-controls cluster-count" role="group" aria-label="指定分组数量">
-            <button class="subtle" type="button" data-cluster-k="2" aria-pressed="false">分成 2 组</button>
-            <button class="subtle" type="button" data-cluster-k="3" aria-pressed="true">分成 3 组</button>
+            <button class="subtle" type="button" data-cluster-k="2" aria-pressed="true">分成 2 组</button>
+            <button class="subtle" type="button" data-cluster-k="3" aria-pressed="false">分成 3 组</button>
           </div>
+          <p class="a06-status" id="cluster-status" data-cluster-status role="status"></p>
+          <p>每个点是一条模拟通行记录。看散点怎么换组、中心往哪儿移。</p>
           <div class="a06-controls">
-            <button class="primary" type="button" data-cluster-play>开始分组</button>
+            <button class="subtle" type="button" data-cluster-play>暂停演示</button>
             <button class="subtle" type="button" data-cluster-step>走一步</button>
-            <button class="subtle" type="button" data-cluster-reset>重置</button>
+            <button class="subtle" type="button" data-cluster-replay>重播</button>
           </div>
-          <p class="a06-status" data-cluster-status aria-live="polite"></p>
+          <ul class="cluster-results" data-cluster-results aria-label="各组通行特点" hidden></ul>
         </div>
       </div>
       <div class="a06-panel cluster-note">
@@ -3081,36 +3204,47 @@ window.a06Views = Object.create(null);
         <p>工程师可以从每组选一些有代表性的记录，回放查看停车较久、通过较快等不同情况。分组结果取决于选用的记录指标和组数。</p>
         <details>
           <summary>怎么算“最近”？</summary>
-          <p>图上保留原单位。计算时，把车速和停车时长各自按图上范围换算到 0～1，再比较距离，使两项指标处在同一数值范围。</p>
+          <p>K-means 先把点分给最近的中心，再把中心移到组内点的平均位置，反复进行到分组稳定。计算距离时，车速和停车时长按图上范围换算到同一数值范围。</p>
         </details>
       </div>`;
 
     const canvas = root.querySelector('[data-cluster-canvas]');
     const context = canvas.getContext('2d');
+    const stage = canvas.closest('.cluster-stage');
     const legend = root.querySelector('[data-cluster-legend]');
     const status = root.querySelector('[data-cluster-status]');
+    const results = root.querySelector('[data-cluster-results]');
     const play = root.querySelector('[data-cluster-play]');
     const step = root.querySelector('[data-cluster-step]');
-    const resetButton = root.querySelector('[data-cluster-reset]');
+    const replay = root.querySelector('[data-cluster-replay]');
     const groupButtons = [...root.querySelectorAll('[data-cluster-k]')];
     const motionPreference = window.matchMedia('(prefers-reduced-motion: reduce)');
-    let groupCount = 3;
+    const introPause = 900;
+    const movementDuration = 560;
+    const outlineDuration = 460;
+    let groupCount = 2;
     let isVisible = false;
-    let started = false;
-    let centers, membership, round, stable, playing, frame, timer;
+    let centers, membership, round, stable, playing, previousCenters, changedIndices, outlineOpacity;
+    let frame = 0;
+    let timer;
 
-    function draw(visibleCenters) {
+    function draw(visibleCenters = membership ? centers : undefined) {
       if (!context) return;
       context.setTransform(2, 0, 0, 2, 0, 0);
       drawGrid(context);
+      if (outlineOpacity > 0) drawClusterOutlines(context, membership, outlineOpacity);
+      if (previousCenters) drawClusterMovement(context, previousCenters, centers);
+      drawChangedRecords(context, changedIndices, membership);
       points.forEach((point, i) => drawRecord(context, point, membership?.[i]));
       visibleCenters?.forEach((center, i) => drawCenter(context, center, i));
     }
 
     function updateControls() {
-      play.textContent = playing ? '暂停演示' : stable ? '重新演示' : round ? '继续演示' : '开始分组';
-      step.disabled = playing || Boolean(frame) || stable;
-      resetButton.disabled = round === 0;
+      play.hidden = stable;
+      play.textContent = playing ? '暂停演示' : '继续演示';
+      step.hidden = stable;
+      step.disabled = playing || Boolean(frame);
+      replay.disabled = round === 0 && playing;
       groupButtons.forEach(button => {
         button.setAttribute('aria-pressed', String(Number(button.dataset.clusterK) === groupCount));
       });
@@ -3122,63 +3256,98 @@ window.a06Views = Object.create(null);
       frame = 0;
     }
 
-    function reset() {
+    function scheduleRound() {
+      clearTimeout(timer);
+      if (playing && isVisible) timer = setTimeout(advance, round === 0 ? introPause : roundPause);
+    }
+
+    function resetGrouping() {
       cancelPlayback();
       centers = initialCenterIndices[groupCount].map(i => points[i]);
       membership = null;
+      previousCenters = null;
+      changedIndices = [];
+      outlineOpacity = 0;
       round = 0;
       stable = false;
-      playing = false;
+      playing = true;
+      results.hidden = true;
+      results.replaceChildren();
+      stage.classList.remove('is-settled');
       legend.innerHTML = `<span><i aria-hidden="true" style="--cluster-color:${neutral}"></i>${points.length} 条模拟行驶记录</span>`;
-      status.textContent = `准备分成 ${groupCount} 组，当前每条记录都没有分组标签。`;
+      status.textContent = `这 ${points.length} 条记录将自动分成 ${groupCount} 组。`;
       draw();
       updateControls();
+      scheduleRound();
+    }
+
+    function showResults(counts) {
+      results.innerHTML = centers.map(([speed, stop], index) => `
+        <li style="--cluster-color:${groups[index].color}">
+          <strong>${groups[index].name} 组 · ${counts[index]} 条</strong>
+          <span>平均车速 ${(speed * speedMax).toFixed(1)} 公里/小时 · 平均停车 ${(stop * stopMax).toFixed(1)} 秒</span>
+        </li>`).join('');
+      results.hidden = false;
     }
 
     function advance() {
-      const previousCenters = centers;
+      clearTimeout(timer);
+      previousCenters = centers;
       const result = clusterStep(centers);
-      const changed = membership?.filter((group, i) => group !== result.membership[i]).length;
+      changedIndices = membership ? membership.reduce((changes, group, index) => {
+        if (group !== result.membership[index]) changes.push(index);
+        return changes;
+      }, []) : [];
       membership = result.membership;
       centers = result.centers;
       round += 1;
-      stable = changed === 0;
+      stable = round > 1 && changedIndices.length === 0;
       legend.innerHTML = result.counts.map((count, i) => {
         const { name, color } = groups[i];
         return `<span><i class="cluster-key-${name.toLowerCase()}" aria-hidden="true" style="--cluster-color:${color}"></i>${name} 组 · ${count} 条</span>`;
       }).join('') + '<span>◇ 分组中心</span>';
 
-      if (changed === undefined) {
-        status.textContent = '第 1 轮 · 各点归到最近的中心，中心移向组内平均位置。';
+      if (round === 1) {
+        status.textContent = '第 1 轮 · 散点归到最近的中心，箭头标出中心移动的方向。';
       } else if (stable) {
-        status.textContent = `第 ${round} 轮 · 没有记录换组，分组已稳定。`;
+        previousCenters = null;
+        playing = false;
+        status.textContent = `第 ${round} 轮 · 分组已稳定，轮廓圈出各组的散点。`;
+        stage.classList.add('is-settled');
+        showResults(result.counts);
       } else {
-        status.textContent = `第 ${round} 轮 · ${changed} 条记录换组，中心随之移动。`;
+        status.textContent = `第 ${round} 轮 · ${changedIndices.length} 条记录换组。看加亮的点和中心箭头。`;
       }
 
       const finish = () => {
         frame = 0;
-        draw(centers);
-        if (stable) playing = false;
-        if (playing && isVisible) timer = setTimeout(advance, roundPause);
+        outlineOpacity = stable ? 1 : 0;
+        draw();
         updateControls();
+        scheduleRound();
       };
-      if (stable || motionPreference.matches) {
+      if (motionPreference.matches) {
         finish();
         return;
       }
       const start = performance.now();
+      const duration = stable ? outlineDuration : movementDuration;
       function animate(now) {
-        const progress = Math.min(1, (now - start) / 450);
+        const progress = Math.min(1, (now - start) / duration);
         if (progress === 1) {
           finish();
           return;
         }
         const eased = 1 - (1 - progress) ** 2;
-        draw(centers.map(([x, y], i) => {
-          const [fromX, fromY] = previousCenters[i];
-          return [fromX + (x - fromX) * eased, fromY + (y - fromY) * eased];
-        }));
+        if (stable) {
+          outlineOpacity = eased;
+          draw();
+        } else {
+          draw(centers.map(([x, y], i) => {
+            const [fromX, fromY] = previousCenters[i];
+            return [fromX + (x - fromX) * eased, fromY + (y - fromY) * eased];
+          }));
+        }
         frame = requestAnimationFrame(animate);
       }
       frame = requestAnimationFrame(animate);
@@ -3186,41 +3355,36 @@ window.a06Views = Object.create(null);
     }
 
     play.addEventListener('click', () => {
-      if (playing) {
-        playing = false;
-        clearTimeout(timer);
-        updateControls();
-        return;
+      playing = !playing;
+      if (!playing) {
+        cancelPlayback();
+        draw();
+      } else {
+        scheduleRound();
       }
-      if (stable) reset();
-      playing = true;
-      if (frame) updateControls();
-      else advance();
+      updateControls();
     });
     step.addEventListener('click', advance);
-    resetButton.addEventListener('click', reset);
+    replay.addEventListener('click', resetGrouping);
     groupButtons.forEach(button => button.addEventListener('click', () => {
       const requested = Number(button.dataset.clusterK);
       if (requested === groupCount) return;
       groupCount = requested;
-      reset();
+      resetGrouping();
     }));
 
-    reset();
+    resetGrouping();
     return {
       setVisible(visible) {
         if (isVisible === visible) return;
         isVisible = visible;
         if (!visible) {
           cancelPlayback();
-          draw(membership ? centers : undefined);
+          if (stable) outlineOpacity = 1;
+          draw();
           updateControls();
-        } else if (!started) {
-          started = true;
-          playing = true;
-          advance();
-        } else if (playing) {
-          timer = setTimeout(advance, roundPause);
+        } else {
+          scheduleRound();
         }
       },
       dispose: cancelPlayback,
