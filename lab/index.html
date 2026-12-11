@@ -351,6 +351,64 @@ button[aria-disabled="true"] { cursor: default; }
 .planning-chart { height: clamp(120px, calc(var(--planning-height) - 190px), 190px); }
 .planning-grid .module-note { font-size: .76rem; line-height: 1.4; }
 
+.module-content:has(.simulation-grid) { padding-block-start: 6px; }
+.module-grid.simulation-grid {
+  --simulation-height: 100vh;
+  grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
+  gap: 7px;
+}
+@supports (height: 100dvh) {
+  .module-grid.simulation-grid { --simulation-height: 100dvh; }
+}
+.sideways-layout .module-grid.simulation-grid { --simulation-height: var(--turned-height); }
+.simulation-grid > .module-panel { min-width: 0; gap: .28rem; padding: 6px; }
+.simulation-grid .simulation-presets {
+  grid-template-columns: minmax(5.5rem, .28fr) minmax(0, 1fr);
+  align-items: center;
+  column-gap: .6rem;
+  padding-block: 4px;
+  border-color: #466b8a;
+  background: #13263a;
+}
+.simulation-presets h2 {
+  color: #def4ff;
+  padding-inline-start: .25rem;
+  font-size: .88rem;
+  line-height: 1.27;
+}
+.simulation-preset-list { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .34rem; }
+.simulation-preset-list button {
+  min-height: 44px;
+  min-width: 0;
+  display: grid;
+  justify-items: start;
+  align-content: center;
+  gap: .14rem;
+  padding: .27rem .48rem;
+  border: 1px solid #4c718c;
+  border-radius: 7px;
+  background: #16334a;
+  text-align: start;
+  line-height: 1.2;
+}
+.simulation-preset-list button[aria-pressed="true"] { background: #21465e; border-color: var(--bright); }
+.simulation-preset-list strong { color: #e5f7ff; font-size: .82rem; }
+.simulation-preset-list small { color: #b7cbdd; font-size: .68rem; }
+.simulation-run-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .24rem .42rem; }
+.simulation-run-bar .module-actions { gap: .28rem; }
+.simulation-run-bar button { min-width: 44px; padding-inline: .48rem; font-size: .78rem; }
+.simulation-status { min-width: 0; padding-inline: .25rem; font-size: .81rem; font-weight: 750; line-height: 1.3; }
+.simulation-status[data-result="passed"] { color: #9cebc4; }
+.simulation-status[data-result="contact"] { color: #ffc1a3; }
+.simulation-playback .module-stage { height: clamp(102px, calc(var(--simulation-height) - 218px), 168px); }
+.simulation-playback .module-metrics { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .28rem; }
+.simulation-playback .module-metrics > div { padding: .17rem .35rem; }
+.simulation-playback .module-metrics dt { font-size: .69rem; line-height: 1.2; }
+.simulation-playback .module-metrics dd { font-size: .84rem; line-height: 1.3; }
+.simulation-settings .segment-set { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: .26rem; }
+.simulation-settings .segment-set button { padding-inline: .18rem; font-size: .76rem; line-height: 1.25; }
+.simulation-settings .module-note { font-size: .76rem; line-height: 1.4; }
+
 .validation-tracks { display: grid; gap: .85rem; }
 .validation-track { display: grid; gap: .4rem; }
 .validation-road { position: relative; height: 36px; border: 1px solid #30485e; border-radius: 6px; background: #101e2c; }
@@ -2616,6 +2674,7 @@ window.a06Views = Object.create(null);
         onChange(button.dataset[name]);
       });
     }
+    return update;
   }
 
   function line(context, x1, y1, x2, y2, color, width = 1) {
@@ -3091,6 +3150,12 @@ window.a06Views = Object.create(null);
   const pedestrianStart = 4.5;
   const pedestrianEnd = -10.5;
   const maxBraking = 5;
+  const crossingTimes = { cross: 3, late: 4.5, wait: Infinity };
+  const simulationPresets = {
+    waiting: { name: '行人等候', summary: '视野开阔，无人过街', speed: 40, walk: 'wait', sight: 'clear', policy: 'reactive' },
+    early: { name: '提前减速', summary: '有遮挡，接近时减速', speed: 40, walk: 'cross', sight: 'blocked', policy: 'early' },
+    reactive: { name: '看见再刹', summary: '同一遮挡，见人再刹', speed: 40, walk: 'cross', sight: 'blocked', policy: 'reactive' },
+  };
 
   function advance(state, settings, dt) {
     state.time += dt;
@@ -3119,6 +3184,7 @@ window.a06Views = Object.create(null);
     }
     const previousSpeed = state.speed;
     const velocityChange = Math.min(1.5 * dt, Math.max(-maxBraking * dt, target - previousSpeed));
+    if (velocityChange < 0) state.braked = true;
     state.speed = previousSpeed + velocityChange;
     state.position += (previousSpeed + state.speed) * 0.5 * dt;
 
@@ -3128,10 +3194,12 @@ window.a06Views = Object.create(null);
     state.closest = Math.min(state.closest, gap);
     if (gap === 0) {
       state.done = true;
-      state.action = '行人触及车辆轮廓';
+      state.outcome = 'contact';
+      state.action = '发生接触，试跑结束';
     } else if (state.position >= 113) {
       state.done = true;
-      state.action = '车辆驶离实验区';
+      state.outcome = 'passed';
+      state.action = state.braked ? '减速后通过' : '保持车速通过';
     } else if (state.time >= 24) {
       state.done = true;
       state.action = '实验时间结束';
@@ -3141,21 +3209,33 @@ window.a06Views = Object.create(null);
   window.labModules.simulation = {
     render(root) {
       root.innerHTML = `
-        <div class="module-grid">
-          <section class="module-panel">
+        <div class="module-grid simulation-grid">
+          <section class="module-panel module-wide simulation-presets" aria-labelledby="simulation-presets-title">
+            <h2 id="simulation-presets-title">点选场景，立即试跑</h2>
+            <div class="simulation-preset-list">
+              ${Object.entries(simulationPresets).map(([id, preset]) => `
+                <button type="button" data-preset="${id}" aria-pressed="false">
+                  <strong>${preset.name}</strong><small>${preset.summary}</small>
+                </button>`).join('')}
+            </div>
+          </section>
+          <section class="module-panel simulation-playback" aria-label="道路演示">
+            <div class="simulation-run-bar">
+              <p class="simulation-status" data-sim-status role="status">等待运行</p>
+              <div class="module-actions">
+                <button type="button" class="primary" data-play>运行实验</button>
+                <button type="button" class="subtle" data-reset>重置</button>
+              </div>
+            </div>
             <div class="module-stage"><canvas role="img" aria-label="车辆与行人的人行横道实验示意"></canvas></div>
             <dl class="module-metrics">
               <div><dt>当前车速</dt><dd data-live-speed></dd></div>
               <div><dt>最近间距</dt><dd data-gap></dd></div>
               <div><dt>经过时间</dt><dd data-elapsed></dd></div>
             </dl>
-            <div class="module-actions">
-              <button type="button" class="primary" data-play>运行实验</button>
-              <button type="button" class="subtle" data-reset>重置</button>
-            </div>
-            <p data-sim-status>等待运行</p>
           </section>
-          <section class="module-panel">
+          <section class="module-panel simulation-settings">
+            <h2 class="module-label">自定义参数</h2>
             <label class="module-label">起始车速 <output data-cruise-label></output>
               <input data-cruise type="range" min="20" max="65" value="50">
             </label>
@@ -3175,7 +3255,7 @@ window.a06Views = Object.create(null);
               <button type="button" data-policy="early">提前防御</button>
               <button type="button" data-policy="reactive">看见后制动</button>
             </div>
-            <p class="module-note">保持车速和行人设置相同，只切换驾驶策略，再比较两次的最近间距。调整参数会自动重置实验。</p>
+            <p class="module-note">比较「提前减速」和「看见再刹」，两次试跑只有驾驶策略不同。手动调整参数后，点「运行实验」重新试跑。</p>
           </section>
           <details class="module-details module-wide">
             <summary>仿真假设</summary>
@@ -3191,7 +3271,8 @@ window.a06Views = Object.create(null);
       const play = root.querySelector('[data-play]');
       const resetButton = root.querySelector('[data-reset]');
       const shell = root.closest('.module-shell');
-      const settings = { cruise: 0, crossTime: 3, occlusion: true, policy: 'reactive' };
+      const options = { walk: 'cross', sight: 'blocked', policy: 'reactive' };
+      let settings;
       let state;
       let frame = 0;
       let previousFrame = null;
@@ -3217,6 +3298,7 @@ window.a06Views = Object.create(null);
         const result = state.time ? state.action : '等待运行';
         const text = !running && state.time && !state.done ? `已暂停 · ${result}` : result;
         if (status.textContent !== text) status.textContent = text;
+        if (status.dataset.result !== state.outcome) status.dataset.result = state.outcome;
         view.paint();
       }
       function stopFrames() {
@@ -3237,12 +3319,22 @@ window.a06Views = Object.create(null);
       }
       function reset() {
         pause();
-        settings.cruise = speed.valueAsNumber / 3.6;
+        settings = {
+          cruise: speed.valueAsNumber / 3.6,
+          crossTime: crossingTimes[options.walk],
+          occlusion: options.sight === 'blocked',
+          policy: options.policy,
+        };
         cruiseLabel.textContent = `${speed.valueAsNumber} km/h`;
         state = {
           time: 0, position: 23, speed: settings.cruise, person: pedestrianStart,
-          seenAt: Infinity, closest: Infinity, done: false, action: '等待运行',
+          seenAt: Infinity, closest: Infinity, done: false, braked: false, action: '等待运行', outcome: '',
         };
+        refresh();
+      }
+      function start() {
+        running = true;
+        syncFrames();
         refresh();
       }
       function tick(now) {
@@ -3260,22 +3352,35 @@ window.a06Views = Object.create(null);
         syncFrames();
       }
       play.addEventListener('click', () => {
-        if (running) pause();
-        else {
-          if (state.done) reset();
-          running = true;
-          syncFrames();
+        if (running) {
+          pause();
+          refresh();
+          return;
         }
-        refresh();
+        if (state.done) reset();
+        start();
       });
       resetButton.addEventListener('click', reset);
-      speed.addEventListener('input', reset);
-      segments(root, 'walk', 'cross', value => {
-        settings.crossTime = { cross: 3, late: 4.5, wait: Infinity }[value];
+      const setPreset = segments(root, 'preset', null, id => {
+        const { speed: kmh, walk, sight, policy } = simulationPresets[id];
+        speed.value = kmh;
+        Object.assign(options, { walk, sight, policy });
+        for (const [key, value] of Object.entries(options)) setOption[key](value);
         reset();
+        start();
       });
-      segments(root, 'sight', 'blocked', value => { settings.occlusion = value === 'blocked'; reset(); });
-      segments(root, 'policy', 'reactive', value => { settings.policy = value; reset(); });
+      function changeOptions() {
+        setPreset(null);
+        reset();
+      }
+      const setOption = Object.fromEntries(Object.entries(options).map(([key, initial]) => [
+        key,
+        segments(root, key, initial, value => {
+          options[key] = value;
+          changeOptions();
+        }),
+      ]));
+      speed.addEventListener('input', changeOptions);
       const shellObserver = shell ? new MutationObserver(syncFrames) : null;
       shellObserver?.observe(shell, { attributes: true, attributeFilter: ['hidden'] });
       document.addEventListener('visibilitychange', syncFrames);
