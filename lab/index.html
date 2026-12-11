@@ -550,9 +550,12 @@ button[aria-disabled="true"] { cursor: default; }
   padding: 0;
   list-style: none;
 }
-.sup-progress li {
-  border-top: 2px solid #3a515f;
-  border-radius: 0 0 5px 5px;
+.sup-progress button {
+  width: 100%;
+  min-height: 44px;
+  border: 1px solid #3a515f;
+  border-top-width: 2px;
+  border-radius: 6px;
   background: #0b1a25;
   color: #c4d5df;
   font-size: .78rem;
@@ -560,6 +563,7 @@ button[aria-disabled="true"] { cursor: default; }
   text-align: center;
   padding: .3rem .15rem;
 }
+.sup-progress button:hover { border-color: #7cafa8; }
 .sup-progress [aria-current="step"] { color: #eafff6; font-weight: 760; border-color: var(--sup-truth); background: #173735; }
 .sup-play { font-size: .78rem; white-space: nowrap; }
 .sup-deck {
@@ -4066,11 +4070,11 @@ window.a06Views = Object.create(null);
       <section class="sup-lesson" aria-label="行人识别小考" data-super-phase="library">
         <div class="sup-guidance">
           <ol class="sup-progress" aria-label="行人识别小考的步骤">
-            ${stages.map(([key, title]) => `<li data-super-progress="${key}">${title}</li>`).join('')}
+            ${stages.map(([key, title]) => `<li><button type="button" data-super-jump="${key}" aria-controls="super-lesson-stage">${title}</button></li>`).join('')}
           </ol>
           <button type="button" class="subtle sup-play" data-super-play>暂停演示</button>
         </div>
-        <div class="sup-deck" data-super-stage>
+        <div class="sup-deck" id="super-lesson-stage" data-super-stage>
           <figure class="sup-frame">
             <div class="sup-picture">
               <img width="820" height="461" data-super-photo alt="">
@@ -4115,7 +4119,8 @@ window.a06Views = Object.create(null);
     const guess = lesson.querySelector('[data-super-annotation="guess"]');
     const play = lesson.querySelector('[data-super-play]');
     const summary = lesson.querySelector('[data-super-summary]');
-    const progress = [...lesson.querySelectorAll('[data-super-progress]')];
+    const progress = lesson.querySelector('.sup-progress');
+    const stageButtons = [...progress.querySelectorAll('[data-super-jump]')];
     const strips = [...lesson.querySelectorAll('[data-super-film]')];
     const title = lesson.querySelector('[data-super-title]');
     const sceneName = lesson.querySelector('[data-super-scene-name]');
@@ -4159,9 +4164,9 @@ window.a06Views = Object.create(null);
       emptyLabel.hidden = !step.showTruth || Boolean(step.photo.label);
       summary.hidden = !showingResult;
       if (showingResult) counts.forEach(count => { count.textContent = step.totals[count.dataset.superCount]; });
-      progress.forEach(item => {
-        if (item.dataset.superProgress === (showingResult ? 'test' : step.phase)) item.setAttribute('aria-current', 'step');
-        else item.removeAttribute('aria-current');
+      stageButtons.forEach(button => {
+        if (button.dataset.superJump === (showingResult ? 'test' : step.phase)) button.setAttribute('aria-current', 'step');
+        else button.removeAttribute('aria-current');
       });
       strips.forEach(strip => {
         strip.hidden = strip.dataset.superFilm !== (testing ? 'test' : 'training');
@@ -4183,11 +4188,23 @@ window.a06Views = Object.create(null);
       deadline = performance.now() + remaining;
       timer = setTimeout(() => {
         timer = undefined;
-        index = (index + 1) % frames.length;
-        remaining = frames[index].duration;
-        render();
-        schedule();
+        showFrame((index + 1) % frames.length);
       }, remaining);
+    }
+
+    function showFrame(nextIndex) {
+      index = nextIndex;
+      remaining = frames[index].duration;
+      render();
+      schedule();
+    }
+
+    function jump(event) {
+      const button = event.target.closest('[data-super-jump]');
+      if (!button) return;
+      const first = frames.findIndex(step => step.phase === button.dataset.superJump);
+      pauseTimer();
+      showFrame(first);
     }
 
     function toggle() {
@@ -4198,6 +4215,7 @@ window.a06Views = Object.create(null);
     }
 
     play.addEventListener('click', toggle);
+    progress.addEventListener('click', jump);
     render();
     return {
       setVisible(next) {
@@ -4209,6 +4227,7 @@ window.a06Views = Object.create(null);
       dispose() {
         pauseTimer();
         play.removeEventListener('click', toggle);
+        progress.removeEventListener('click', jump);
       },
     };
   }
