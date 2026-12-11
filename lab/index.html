@@ -2410,7 +2410,7 @@ window.a06Views = Object.create(null);
 
   const CUES = {
     stand: { name: '路边站着', focus: 'wait', result: '行人仍站在路缘，脚步还没有给出方向线索。' },
-    turn: { name: '转头看车', focus: 'walk cross', result: '行人转头观察来车，脚仍站在原处，下一步的方向还不确定。' },
+    walk: { name: '沿人行道走', focus: 'walk', result: '行人开始沿人行道走，接下来更可能顺着这个方向继续前进。' },
     step: { name: '朝斑马线迈步', focus: 'cross', result: '行人向斑马线迈出第一步，这给出了更明确的方向线索。' },
   };
   const POSSIBLE_PATHS = { wait: '原地等待', walk: '沿人行道走', cross: '过街' };
@@ -2489,7 +2489,7 @@ window.a06Views = Object.create(null);
             <h2 class="module-label">选择行人动作</h2>
             <div class="segment-set" role="group" aria-label="行人动作">
               <button type="button" data-cue="stand" aria-pressed="true"><span>路边</span><span>站着</span></button>
-              <button type="button" data-cue="turn" aria-pressed="false"><span>转头</span><span>看车</span></button>
+              <button type="button" data-cue="walk" aria-pressed="false"><span>${CUES.walk.name}</span></button>
               <button type="button" data-cue="step" aria-pressed="false"><span>迈向</span><span>斑马线</span></button>
             </div>
             <div class="prediction-result" aria-live="polite" aria-atomic="true">
