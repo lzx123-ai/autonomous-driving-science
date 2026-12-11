@@ -3969,9 +3969,12 @@ window.a06Views = Object.create(null);
         if (isVisible === visible) return;
         isVisible = visible;
         if (!visible) {
+          const wasAnimating = Boolean(frame);
           cancelPlayback();
-          if (stable) outlineOpacity = 1;
-          draw();
+          if (wasAnimating) {
+            if (stable) outlineOpacity = 1;
+            draw();
+          }
           updateControls();
         } else {
           scheduleRound();
