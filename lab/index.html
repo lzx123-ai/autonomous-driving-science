@@ -208,11 +208,12 @@ button[aria-disabled="true"] { cursor: default; }
 .learning-workspace-layout { display: grid; align-items: start; gap: .85rem; border-top: 1px solid var(--edge); padding-top: .7rem; }
 .learning-playfield { display: grid; gap: .4rem; min-width: 0; margin: 0; }
 .learning-stage-body, .learning-demo, .yield-stage { display: grid; gap: .62rem; min-width: 0; }
-.learning-demo .supervised-cases { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .42rem; margin: 0; padding: 0; list-style: none; }
-.supervised-case { display: grid; gap: .16rem; padding: .45rem .5rem; min-width: 0; border: 1px solid var(--edge); border-radius: 8px; background: #0b1726; font-size: .8rem; line-height: 1.34; }
-.supervised-case strong { font-size: .86rem; }
-.supervised-case[aria-current="true"] { border-color: #7cc9f0; background: #163047; }
-.supervised-case[data-supervised-case="wrong"][aria-current="true"] { border-color: #ae7d4f; background: #2b211d; }
+.supervised-scenes { display: grid; gap: .48rem; }
+.supervised-scene { display: grid; gap: .24rem; min-width: 0; padding: .34rem .42rem; border: 1px solid #628eac; border-radius: 9px; background: #102234; }
+.supervised-scene[data-supervised-case="wrong"] { border-color: #987450; background: #242121; }
+.supervised-scene .supervised-scene-title { color: #d1f1ff; font-size: .88rem; line-height: 1.3; }
+.supervised-scene[data-supervised-case="wrong"] .supervised-scene-title { color: #ffdbab; }
+.supervised-scene-summary { color: #c1d3e2; font-size: .77rem; line-height: 1.32; }
 .supervised-phase { color: #cdeaff; font-weight: 700; }
 .lesson-task { font-size: .96rem; line-height: 1.48; }
 .learning-stage { display: block; width: 100%; height: auto; border: 1px solid #3b566e; border-radius: 9px; background: #0b1a29; }
@@ -239,6 +240,9 @@ button[aria-disabled="true"] { cursor: default; }
 @media (orientation: landscape) and (min-width: 540px) {
   .learning-workspace-layout { grid-template-columns: minmax(0, 1.22fr) minmax(0, 1fr); }
   .learning-playfield { position: sticky; top: calc(61px + env(safe-area-inset-top)); }
+  .learning-workspace-layout.is-supervised-comparison { grid-template-columns: minmax(0, 1fr); }
+  .is-supervised-comparison .learning-playfield { position: static; }
+  .supervised-scenes { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 @media (orientation: landscape) and (min-width: 540px) and (max-height: 430px) {
   .learning-workspace { gap: .48rem; padding-block: .62rem; }
@@ -255,6 +259,7 @@ button[aria-disabled="true"] { cursor: default; }
   .learning-stage-body, .learning-demo, .yield-stage { gap: .32rem; }
   .learning-stage-body .lesson-task { line-height: 1.4; }
   .yield-compare { grid-row: 3; }
+  .supervised-scene { padding: .24rem .32rem; gap: .18rem; }
 }
 [data-question] fieldset label { display: flex; gap: .45rem; align-items: center; min-height: 44px; cursor: pointer; }
 [data-question] fieldset input { margin: 0; accent-color: var(--bright); }
@@ -2474,6 +2479,8 @@ button[aria-disabled="true"] { cursor: default; }
   const sampleTime = 1500;
   const responseTime = 2200;
   const caseTime = sampleTime + responseTime + 1600;
+  const brakeAt = .62;
+  const travelAtCruise = .43;
 
   function classify(samples) {
     let closest;
@@ -2507,13 +2514,25 @@ button[aria-disabled="true"] { cursor: default; }
   window.learningDemos.supervised = (root, canvas) => {
     root.innerHTML = `
       <div class="learning-actions"><button class="subtle" type="button" data-supervised-toggle></button></div>
-      <div class="supervised-cases" role="group" aria-label="对照情形">
-        ${cases.map(({ id, title, summary }) => `<div class="supervised-case" data-supervised-case="${id}"><strong>${title}</strong><p>${summary}</p></div>`).join('')}
-      </div>
       <p class="module-note supervised-phase" data-supervised-phase></p>
-      <p class="module-note supervised-note">两次用同一张新图。误标情形把最相似的行人训练样本贴成「背景」。本演示里，识别到行人才触发让行。</p>`;
+      <p class="module-note supervised-note">两边用同一张新图和同一个起点。误标情形把最相似的行人训练样本贴成「背景」。本演示里，识别到行人才触发让行。</p>`;
 
-    const cards = [...root.querySelectorAll('[data-supervised-case]')];
+    const scenes = document.createElement('div');
+    scenes.className = 'supervised-scenes';
+    scenes.setAttribute('role', 'group');
+    scenes.setAttribute('aria-label', '两种标签情况的同步演示');
+    scenes.innerHTML = cases.map(({ id, title, summary }) => `
+      <div class="supervised-scene" data-supervised-case="${id}">
+        <h3 class="supervised-scene-title">${title}</h3>
+        <canvas class="learning-stage" width="720" height="360" role="img"></canvas>
+        <p class="module-note supervised-scene-summary">${summary}</p>
+      </div>`).join('');
+    const layout = canvas.closest('.learning-workspace-layout');
+    layout.classList.add('is-supervised-comparison');
+    canvas.hidden = true;
+    canvas.before(scenes);
+
+    const views = [...scenes.querySelectorAll('canvas')];
     const phase = root.querySelector('[data-supervised-phase]');
     const toggle = root.querySelector('[data-supervised-toggle]');
     const motion = window.matchMedia('(prefers-reduced-motion: reduce)');
@@ -2521,47 +2540,47 @@ button[aria-disabled="true"] { cursor: default; }
     let time = 0;
     let frame = 0;
     let lastTime;
-    let shown;
+    let previousPhase;
     let lastProgress;
 
     function render() {
-      const index = Math.floor(time / caseTime);
       const moment = time % caseTime;
-      const current = cases[index];
       const trainingPhase = !motion.matches && moment < sampleTime;
-      const label = labels[current.reference.label];
-      const phaseId = `${index}-${trainingPhase}`;
       const progress = trainingPhase ? 0 : motion.matches ? 1 : Math.min((moment - sampleTime) / responseTime, 1);
-      if (shown === phaseId && lastProgress === progress) return;
+      const phaseChanged = previousPhase !== trainingPhase;
+      if (!phaseChanged && lastProgress === progress) return;
+      previousPhase = trainingPhase;
       lastProgress = progress;
 
-      if (shown !== phaseId) {
-        shown = phaseId;
-        cards.forEach((card, i) => {
-          card.classList.toggle('is-active', i === index);
-          if (i === index) card.setAttribute('aria-current', 'true');
-          else card.removeAttribute('aria-current');
-        });
+      if (phaseChanged) {
         phase.textContent = trainingPhase
-          ? `训练示例 · 同一张行人样本标成「${label}」。`
-          : `同一张新图 · ${current.summary}`;
-        canvas.setAttribute('aria-label', `${current.title}。${phase.textContent}`);
+          ? '训练样本 · 同一张图采用两种标法。'
+          : '测试场景 · 两辆车同时出发。';
       }
 
-      if (trainingPhase) {
-        window.drawLearningRoad(canvas, { car: false, pedestrian: current.reference.position,
-          mark: 'pedestrian', label: `样本标签 ${label}`, labelKind: 'selected' });
-        return;
-      }
-
-      const travel = current.yields ? 1 - (1 - progress) ** 2 : progress;
-      window.drawLearningRoad(canvas, { car: .21 + (current.yields ? .35 : .43) * travel,
-        pedestrian: .2 + .2 * progress, mark: 'pedestrian', label: `识别为${label}`,
-        labelKind: current.yields ? 'model' : 'selected', braking: current.yields && progress > 0 });
+      cases.forEach((current, index) => {
+        const view = views[index];
+        const label = labels[current.reference.label];
+        if (phaseChanged) {
+          view.setAttribute('aria-label', trainingPhase
+            ? `${current.title}。行人样本标为${label}。`
+            : `${current.title}。${current.summary}`);
+        }
+        if (trainingPhase) {
+          window.drawLearningRoad(view, { car: false, pedestrian: current.reference.position,
+            mark: 'pedestrian', label: `样本标签 ${label}`, labelKind: 'selected' });
+        } else {
+          const brakingTime = current.yields ? Math.max(0, progress - brakeAt) : 0;
+          const travel = travelAtCruise * (progress - brakingTime ** 2 / (2 * (1 - brakeAt)));
+          window.drawLearningRoad(view, { car: .21 + travel,
+            pedestrian: .2 + .2 * progress, mark: 'pedestrian', label: `识别为${label}`,
+            labelKind: current.yields ? 'model' : 'selected', braking: brakingTime > 0 });
+        }
+      });
     }
 
     function animate(now) {
-      if (lastTime !== undefined) time = (time + now - lastTime) % (caseTime * cases.length);
+      if (lastTime !== undefined) time = (time + now - lastTime) % caseTime;
       lastTime = now;
       render();
       frame = requestAnimationFrame(animate);
@@ -2571,13 +2590,13 @@ button[aria-disabled="true"] { cursor: default; }
       cancelAnimationFrame(frame);
       lastTime = undefined;
       if (!paused && !motion.matches && !document.hidden) frame = requestAnimationFrame(animate);
-      toggle.textContent = motion.matches ? '切换对照' : paused ? '继续演示' : '暂停演示';
+      toggle.parentElement.hidden = motion.matches;
+      toggle.textContent = paused ? '继续对照' : '暂停对照';
       render();
     }
 
     toggle.addEventListener('click', () => {
-      if (motion.matches) time = (Math.floor(time / caseTime) + 1) % cases.length * caseTime;
-      else paused = !paused;
+      paused = !paused;
       syncPlayback();
     });
     motion.addEventListener('change', syncPlayback);
@@ -2587,6 +2606,9 @@ button[aria-disabled="true"] { cursor: default; }
       cancelAnimationFrame(frame);
       motion.removeEventListener('change', syncPlayback);
       document.removeEventListener('visibilitychange', syncPlayback);
+      scenes.remove();
+      canvas.hidden = false;
+      layout.classList.remove('is-supervised-comparison');
     };
   };
 })();
