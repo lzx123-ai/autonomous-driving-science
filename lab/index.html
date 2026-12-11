@@ -6417,13 +6417,26 @@ window.labQuizQuestions = [
     ...window.labQuizQuestions,
   ];
 
+  const questionsPerRound = 6;
+
   function startQuiz() {
-    return { current: 0, score: 0, selection: null };
+    const shuffled = [...questions];
+    for (let index = shuffled.length - 1; index > 0; index -= 1) {
+      const swap = Math.floor(Math.random() * (index + 1));
+      [shuffled[index], shuffled[swap]] = [shuffled[swap], shuffled[index]];
+    }
+    const round = shuffled.slice(0, questionsPerRound);
+    const illustrated = shuffled.find(question => question.diagram);
+    if (illustrated && !round.some(question => question.diagram)) {
+      round[Math.floor(Math.random() * round.length)] = illustrated;
+    }
+    return { questions: round, current: 0, score: 0, selection: null };
   }
 
-  let quiz = startQuiz();
+  let quiz;
 
   function renderQuiz(root) {
+    quiz ??= startQuiz();
     root.innerHTML = `
       <section class="module-panel module-wide quiz-panel">
         <p class="module-label" data-progress aria-live="polite"></p>
@@ -6433,14 +6446,14 @@ window.labQuizQuestions = [
     const body = root.querySelector('[data-question]');
 
     function updateProgress() {
-      progress.textContent = `第 ${quiz.current + 1} / ${questions.length} 题 · 当前得分 ${quiz.score}`;
+      progress.textContent = `第 ${quiz.current + 1} / ${quiz.questions.length} 题 · 当前得分 ${quiz.score}`;
     }
 
     function showStep(moveFocus = false) {
-      if (quiz.current === questions.length) {
+      if (quiz.current === quiz.questions.length) {
         progress.textContent = '挑战完成';
         body.innerHTML = `
-          <h3 tabindex="-1">答对 ${quiz.score} / ${questions.length} 题</h3>
+          <h3 tabindex="-1">答对 ${quiz.score} / ${quiz.questions.length} 题</h3>
           <div class="module-actions">
             <button type="button" class="primary" data-retry>再挑战一次</button>
           </div>`;
@@ -6452,7 +6465,7 @@ window.labQuizQuestions = [
         return;
       }
 
-      const question = questions[quiz.current];
+      const question = quiz.questions[quiz.current];
       updateProgress();
       body.innerHTML = `
         <h3 tabindex="-1">${question.prompt}</h3>
@@ -6464,7 +6477,7 @@ window.labQuizQuestions = [
         </div>
         <p class="quiz-feedback" data-answer-feedback role="status" aria-atomic="true"></p>
         <div class="module-actions quiz-actions" hidden>
-          <button type="button" class="primary" data-next>${quiz.current + 1 === questions.length ? '查看成绩' : '下一题'}</button>
+          <button type="button" class="primary" data-next>${quiz.current + 1 === quiz.questions.length ? '查看成绩' : '下一题'}</button>
           <p class="module-source" data-review><a href="#/lab/${question.module[0]}">复习${question.module[1]}</a></p>
         </div>`;
 
