@@ -93,7 +93,18 @@ button[aria-disabled="true"] { cursor: default; }
 .modules, .scene-panel, .telemetry { background: var(--panel); border: 1px solid var(--edge); border-radius: 11px; }
 .panel-title { color: var(--dim); font-size: .78rem; font-weight: 780; padding: .54rem .55rem; }
 .modules { display: flex; flex-direction: column; padding: 0 0 .5rem; }
-.modules nav { overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; padding-inline: .35rem; }
+.modules nav { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; padding-inline: .35rem; }
+.module-swipe-hint {
+  display: flex; align-items: center; justify-content: center; gap: .3rem; flex: 0 0 23px;
+  margin: .18rem .35rem 0; padding-top: .18rem; border-top: 1px solid var(--edge);
+  color: var(--bright); font-size: .72rem; line-height: 1.15; visibility: hidden;
+}
+.module-swipe-hint.is-visible { visibility: visible; }
+.module-swipe-hint i {
+  width: 7px; height: 7px; flex: none;
+  border-top: 2px solid currentColor; border-left: 2px solid currentColor;
+  transform: translateY(2px) rotate(45deg);
+}
 .module-group + .module-group { margin-top: .52rem; }
 .module-group h3 { font-size: .75rem; font-weight: 700; margin: .25rem .3rem; color: #9eb4c9; }
 .module-group ul { margin: 0; padding: 0; list-style: none; }
@@ -1666,6 +1677,7 @@ span.sup-flow-thumb { background-image: var(--thumb-sheet, none); }
         <nav id="module-navigation" aria-label="模块导航"><section class="module-group"><h3>核心技术探索</h3><ul><li><a class="module-link" data-module="anatomy" href="#/lab/anatomy">汽车解剖图</a></li><li><a class="module-link" data-module="perception" href="#/lab/perception">环境感知</a></li><li><a class="module-link" data-module="prediction" href="#/lab/prediction">行为预测</a></li><li><a class="module-link" data-module="decision" href="#/lab/decision">行为决策</a></li><li><a class="module-link" data-module="planning" href="#/lab/planning">轨迹规划与控制</a></li><li><a class="module-link" data-module="learning" href="#/lab/learning">AI 学习机制</a></li></ul></section>
 <section class="module-group"><h3>交互仿真实验</h3><ul><li><a class="module-link" data-module="simulation" href="#/lab/simulation">统一仿真实验室</a></li><li><a class="module-link" data-module="validation" href="#/lab/validation">测试与验证</a></li></ul></section>
 <section class="module-group"><h3>科普学习</h3><ul><li><a class="module-link" data-module="quiz" href="#/lab/quiz">知识挑战</a></li><li><a class="module-link" data-module="glossary" href="#/lab/glossary">术语百科</a></li></ul></section></nav>
+        <p class="module-swipe-hint" id="module-swipe-hint"><i aria-hidden="true"></i>上滑查看更多</p>
       </aside>
     </div>
   </section>
@@ -7045,6 +7057,8 @@ window.labQuizQuestions = [
   const moduleView = select('module-view');
   const moduleScroll = select('module-scroll');
   const moduleContent = select('module-content');
+  const moduleNavigation = select('module-navigation');
+  const moduleSwipeHint = select('module-swipe-hint');
   const landingTitle = select('landing-title');
   const labTitle = select('lab-title');
   const moduleTitle = select('module-title');
@@ -7066,7 +7080,7 @@ window.labQuizQuestions = [
   const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
   const readingModules = new Set(['quiz', 'glossary']);
   const modules = new Map(
-    [...document.querySelectorAll('#module-navigation [data-module]')]
+    [...moduleNavigation.querySelectorAll('[data-module]')]
       .map(link => [
         link.hash,
         { name: link.textContent.trim(), slug: link.dataset.module, reading: readingModules.has(link.dataset.module) },
@@ -7118,6 +7132,11 @@ window.labQuizQuestions = [
     mountedModule?.setVisible?.(!moduleView.hidden && !document.hidden);
   }
 
+  function updateModuleSwipeHint() {
+    const { scrollTop, clientHeight, scrollHeight } = moduleNavigation;
+    moduleSwipeHint.classList.toggle('is-visible', clientHeight > 0 && scrollHeight - clientHeight - scrollTop > 1);
+  }
+
   function updateRotation(moveFocus) {
     const wasOpen = !rotationPrompt.hidden;
     const wideLayout = orientation.matches || window.innerWidth > window.innerHeight;
@@ -7150,6 +7169,7 @@ window.labQuizQuestions = [
     if (!showPrompt && wasOpen && needsLandscape && moveFocus) {
       (currentView === lab ? labTitle : moduleTitle).focus({ preventScroll: true });
     }
+    updateModuleSwipeHint();
     updatePlayback();
     updateModuleVisibility();
   }
@@ -7258,6 +7278,7 @@ window.labQuizQuestions = [
     updatePlayback();
   });
   select('sim-reset').addEventListener('click', () => simulation.reset());
+  moduleNavigation.addEventListener('scroll', updateModuleSwipeHint, { passive: true });
   window.addEventListener('hashchange', () => route(true));
   if (orientation.addEventListener) {
     orientation.addEventListener('change', scheduleRotationCheck);
