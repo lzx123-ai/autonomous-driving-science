@@ -198,30 +198,58 @@ button[aria-disabled="true"] { cursor: default; }
 .module-panel ol, .module-panel ul { margin: 0; padding-inline-start: 1.2em; }
 .module-panel [role="status"] { color: #d1ebfa; }
 .module-panel .module-note[role="status"] { font-size: .9rem; }
-.lesson-body, [data-question] { display: grid; gap: .65rem; }
-.learning-intro { gap: .65rem; border-color: #395a75; background: linear-gradient(145deg, #152c41, #0e1929 65%); }
-.learning-intro .learning-intro-title { font-size: clamp(1.2rem, 4.6vw, 1.5rem); }
-.learning-intro-steps { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); }
-.learning-intro-steps button { padding-inline: .22rem; }
-.learning-intro-caption { display: grid; gap: .18rem; }
-.learning-intro-caption h3, .learning-intro-caption strong { color: #cdefff; }
-.learning-intro .learning-actions { margin-top: .08rem; }
-.learning-panel { gap: .8rem; scroll-margin-top: calc(61px + env(safe-area-inset-top)); }
-.learning-panel-heading { display: grid; gap: .18rem; }
-.learning-panel-heading h2 { font-size: 1.12rem; }
-.learning-tabs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); }
-.learning-tabs button { padding-inline: .24rem; font-size: .87rem; }
-.learning-demo { display: grid; gap: .62rem; min-width: 0; }
+[data-question] { display: grid; gap: .65rem; }
+.learning-workspace { border-color: #395a75; background: linear-gradient(145deg, #152a3f, #0e1929 68%); scroll-margin-top: calc(61px + env(safe-area-inset-top)); }
+.learning-workspace-heading { display: grid; gap: .22rem; }
+.learning-workspace-heading h2 { font-size: clamp(1.18rem, 4.25vw, 1.48rem); }
+.learning-stage-tabs, .learning-example-tabs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.learning-stage-tabs button, .learning-example-tabs button { padding-inline: .24rem; font-size: .87rem; }
+.learning-example-tabs { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.learning-workspace-layout { display: grid; align-items: start; gap: .85rem; border-top: 1px solid var(--edge); padding-top: .7rem; }
+.learning-playfield { display: grid; gap: .4rem; min-width: 0; margin: 0; }
+.learning-stage-body, .learning-demo, .yield-stage { display: grid; gap: .62rem; min-width: 0; }
 .lesson-task { font-size: .96rem; line-height: 1.48; }
-.learning-stage { width: min(100%, 500px); margin: 0 auto; overflow: hidden; border: 1px solid #3b566e; border-radius: 9px; background: #0b1a29; }
-canvas.learning-stage { display: block; height: auto; }
-.learning-stage canvas { display: block; width: 100%; height: auto; }
+.learning-stage { display: block; width: 100%; height: auto; border: 1px solid #3b566e; border-radius: 9px; background: #0b1a29; }
 .learning-actions { display: flex; flex-wrap: wrap; align-items: center; gap: .43rem; }
 .learning-actions button { min-height: 44px; }
 .learning-actions :disabled { cursor: default; opacity: .55; }
 .lesson-feedback { display: grid; gap: .26rem; padding: .56rem .64rem; border: 1px solid #385771; border-radius: 8px; background: #10253a; line-height: 1.48; }
 .lesson-feedback:empty { display: none; }
-.learning-sources { margin-top: .18rem; }
+.yield-status { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: .55rem; align-items: center; font-size: .86rem; }
+.yield-status progress { width: 100%; min-width: 0; height: .7rem; accent-color: var(--bright); }
+.yield-stage .lesson-feedback { font-size: .89rem; }
+.yield-policy-list, .yield-compare { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .4rem; }
+.yield-policy-list div, .yield-compare div { min-width: 0; padding: .45rem .5rem; border: 1px solid var(--edge); border-radius: 7px; background: #0b1726; }
+.yield-policy-list dt, .yield-compare h3 { color: var(--dim); font-size: .79rem; }
+.yield-policy-list dd, .yield-compare p { color: var(--ink); font-size: .86rem; font-weight: 740; }
+.yield-values { width: 100%; table-layout: fixed; border-collapse: collapse; margin-block: .35rem; text-align: left; font-size: .77rem; }
+.yield-values th, .yield-values td { padding: .35rem .23rem; border-bottom: 1px solid var(--edge); }
+.yield-test-mode { color: #96ebc8; }
+.learning-process > summary { color: var(--blue); cursor: pointer; font-weight: 740; }
+.learning-process .learning-process-flow { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 140px), 1fr)); list-style: none; gap: .44rem; padding: 0; }
+.learning-process-flow li { display: grid; gap: .16rem; padding: .5rem .55rem; border: 1px solid var(--edge); border-radius: 7px; }
+.learning-process-flow span { color: var(--dim); font-size: .82rem; }
+.learning-process > .subtle { justify-self: start; }
+@media (orientation: landscape) and (min-width: 540px) {
+  .learning-workspace-layout { grid-template-columns: minmax(0, 1.22fr) minmax(0, 1fr); }
+  .learning-playfield { position: sticky; top: calc(61px + env(safe-area-inset-top)); }
+}
+@media (orientation: landscape) and (min-width: 540px) and (max-height: 430px) {
+  .learning-workspace { gap: .48rem; padding-block: .62rem; }
+  .learning-workspace-heading { grid-template-columns: max-content minmax(0, 1fr); align-items: baseline; gap: .65rem; }
+  .learning-workspace-heading h2 { font-size: 1.05rem; }
+  .learning-workspace-heading p { font-size: .76rem; }
+  .learning-workspace-layout { gap: .65rem; padding-top: .52rem; }
+  .learning-stage-body, .learning-demo, .yield-stage { gap: .42rem; }
+  .learning-stage-body .lesson-task { font-size: .89rem; }
+}
+@media (orientation: landscape) and (min-width: 540px) and (max-height: 350px) {
+  .learning-workspace { gap: .38rem; }
+  .learning-workspace-layout { padding-top: .32rem; }
+  .learning-stage-body, .learning-demo, .yield-stage { gap: .32rem; }
+  .learning-stage-body .lesson-task { line-height: 1.4; }
+  .yield-compare { grid-row: 3; }
+}
 [data-question] fieldset label { display: flex; gap: .45rem; align-items: center; min-height: 44px; cursor: pointer; }
 [data-question] fieldset input { margin: 0; accent-color: var(--bright); }
 @media (orientation: landscape) and (min-width: 500px) {
@@ -2429,203 +2457,6 @@ canvas.learning-stage { display: block; height: auto; }
 (() => {
   'use strict';
 
-  const stageDuration = 3800;
-  const stages = [
-    {
-      button: '给标签',
-      title: '监督学习 · 看例子的答案',
-      caption: '把框里的目标标成「行人」。模型能从许多带标签的样本中学习怎样识别目标。',
-      scene(progress) {
-        const labeled = progress >= .34;
-        return {
-          road: { car: .24, pedestrian: .27, vehicle: .43, mark: 'pedestrian', label: labeled ? '行人' : '', labelKind: 'selected' },
-          signal: labeled ? '训练样本 · 已标注' : '训练样本 · 等待标注',
-        };
-      },
-    },
-    {
-      button: '看示范',
-      title: '模仿学习 · 看司机怎么做',
-      caption: '记录司机遇到行人时怎样减速、停车。模型用这些示范学习在相似路况下选什么动作。',
-      scene(progress) {
-        const motion = Math.min(progress / .76, 1);
-        const car = .19 + .41 * (1 - (1 - motion) ** 2);
-        const braking = motion >= .3;
-        let signal = '司机示范 · 接近横道';
-        if (motion === 1) signal = '司机示范 · 停车让行';
-        else if (braking) signal = '司机示范 · 开始减速';
-        return { road: { car, pedestrian: .15 + .76 * progress, braking }, signal };
-      },
-    },
-    {
-      button: '看反馈',
-      title: '强化学习 · 看行动的得分',
-      caption: '在这个简化路口，保持车速得 −10 分，平稳停车得 +5 分。小车可以用得分调整下一轮的选择。',
-      scene(progress) {
-        const first = progress < .48;
-        const trial = first ? progress / .48 : (progress - .48) / .52;
-        const movement = Math.min(trial / .7, 1);
-        const car = first ? .22 + .42 * movement : .22 + .36 * (1 - (1 - movement) ** 2);
-        const pedestrian = .10 + (first ? .33 : .60) * movement;
-        const didFinish = movement === 1;
-        const action = first ? '保持车速' : '平稳停车';
-        const reward = first ? '−10 分' : '+5 分';
-        return {
-          road: { car, pedestrian, braking: !first && movement > .2 },
-          signal: didFinish ? `${action}  ${reward}` : `试跑 · ${action}`,
-          tone: didFinish ? (first ? '#ffd58d' : '#83ecc0') : undefined,
-        };
-      },
-    },
-  ];
-
-  function drawNotice(canvas, message, colour = '#d8ebf7') {
-    const ctx = canvas.getContext('2d');
-    if (!ctx) return;
-    ctx.save();
-    ctx.setTransform(canvas.width / 360, 0, 0, canvas.height / 180, 0, 0);
-    ctx.font = '600 14px system-ui, sans-serif';
-    const width = ctx.measureText(message).width + 17;
-    ctx.fillStyle = '#0b1b2a';
-    ctx.fillRect(10, 10, width, 28);
-    ctx.strokeStyle = '#3e617a';
-    ctx.strokeRect(10, 10, width, 28);
-    ctx.fillStyle = colour;
-    ctx.textAlign = 'left';
-    ctx.textBaseline = 'middle';
-    ctx.fillText(message, 19, 24);
-    ctx.restore();
-  }
-
-  window.renderLearningIntro = root => {
-    root.innerHTML = `
-      <section class="module-panel learning-intro" aria-labelledby="learning-intro-title">
-        <h2 class="learning-intro-title" id="learning-intro-title">先看演示</h2>
-        <p class="module-note">同一个斑马线路口，看看 AI 怎样从不同信息里学会识别和选择动作。</p>
-        <div class="segment-set learning-intro-steps" role="group" aria-label="演示分段">
-          ${stages.map((stage, i) => `<button type="button" data-learning-intro-step="${i}" aria-pressed="${i === 0}">${stage.button}</button>`).join('')}
-        </div>
-        <div class="learning-stage">
-          <canvas width="720" height="360" role="img" data-learning-intro-canvas></canvas>
-        </div>
-        <div class="learning-intro-caption" aria-live="polite" aria-atomic="true" data-learning-intro-caption>
-          <h3></h3>
-          <p class="module-note"></p>
-        </div>
-        <div class="learning-actions">
-          <button type="button" class="primary" data-learning-intro-play>播放演示</button>
-          <button type="button" class="subtle" data-learning-jump>去做实验</button>
-        </div>
-      </section>`;
-
-    const canvas = root.querySelector('[data-learning-intro-canvas]');
-    const stepButtons = [...root.querySelectorAll('[data-learning-intro-step]')];
-    const caption = root.querySelector('[data-learning-intro-caption]');
-    const title = caption.querySelector('h3');
-    const description = caption.querySelector('p');
-    const play = root.querySelector('[data-learning-intro-play]');
-    const jump = root.querySelector('[data-learning-jump]');
-    const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
-    let active = -1;
-    let elapsed = 0;
-    let previousTime;
-    let mode = 'ready';
-    let frame = 0;
-
-    function showStage(index, progress) {
-      const stage = stages[index];
-      if (active !== index) {
-        active = index;
-        stepButtons.forEach((button, i) => button.setAttribute('aria-pressed', String(i === index)));
-        title.textContent = stage.title;
-        description.textContent = stage.caption;
-        canvas.setAttribute('aria-label', stage.title);
-      }
-      const scene = stage.scene(progress);
-      window.drawLearningRoad(canvas, scene.road);
-      drawNotice(canvas, scene.signal, scene.tone);
-    }
-
-    function updatePlayButton() {
-      if (reducedMotion.matches) {
-        play.textContent = active === stages.length - 1 ? '从头回顾' : '下一段';
-        return;
-      }
-      play.textContent = { ready: '播放演示', playing: '暂停演示', paused: '继续演示', complete: '重新播放' }[mode];
-    }
-
-    function stop() {
-      cancelAnimationFrame(frame);
-      frame = 0;
-      previousTime = undefined;
-    }
-
-    function pause() {
-      stop();
-      mode = 'paused';
-      updatePlayButton();
-    }
-
-    function advance(now) {
-      if (previousTime !== undefined) elapsed += Math.min(now - previousTime, 120);
-      previousTime = now;
-      if (elapsed >= stageDuration * stages.length) {
-        showStage(stages.length - 1, 1);
-        stop();
-        mode = 'complete';
-        updatePlayButton();
-        return;
-      }
-      const index = Math.floor(elapsed / stageDuration);
-      showStage(index, (elapsed % stageDuration) / stageDuration);
-      frame = requestAnimationFrame(advance);
-    }
-
-    function manual(index) {
-      stop();
-      mode = 'ready';
-      showStage(index, 1);
-      updatePlayButton();
-    }
-
-    stepButtons.forEach((button, index) => button.addEventListener('click', () => manual(index)));
-    play.addEventListener('click', () => {
-      if (reducedMotion.matches) {
-        manual((active + 1) % stages.length);
-        return;
-      }
-      if (mode === 'playing') {
-        pause();
-        return;
-      }
-      if (mode !== 'paused') {
-        elapsed = 0;
-        showStage(0, 0);
-      }
-      mode = 'playing';
-      frame = requestAnimationFrame(advance);
-      updatePlayButton();
-    });
-    jump.addEventListener('click', () => {
-      if (mode === 'playing') pause();
-    });
-
-    function onMotionPreference() {
-      manual(active);
-    }
-
-    reducedMotion.addEventListener?.('change', onMotionPreference);
-    manual(0);
-    return () => {
-      stop();
-      reducedMotion.removeEventListener?.('change', onMotionPreference);
-    };
-  };
-})();
-
-(() => {
-  'use strict';
-
   const labels = { pedestrian: '行人', vehicle: '车辆' };
   const training = [
     { kind: 'pedestrian', position: 0.20, shape: [0.25, 0.75] },
@@ -2652,13 +2483,12 @@ canvas.learning-stage { display: block; height: auto; }
     return closest;
   }
 
-  window.learningDemos.supervised = function renderSupervised(root) {
+  window.learningDemos.supervised = function renderSupervised(root, canvas) {
     root.innerHTML = `
       <div class="lesson-task">
         <p class="module-label" data-supervised-progress></p>
         <p data-supervised-task></p>
       </div>
-      <canvas class="learning-stage" data-supervised-canvas width="720" height="360" role="img"></canvas>
       <div class="learning-actions">
         <div class="segment-set" data-supervised-labels role="group" aria-label="给框里的目标分类">
           <button class="control-button" type="button" data-supervised-label="pedestrian">标为行人</button>
@@ -2670,7 +2500,6 @@ canvas.learning-stage { display: block; height: auto; }
       <p class="lesson-feedback module-note" data-supervised-feedback role="status"></p>
       <p class="module-note">这个小模型根据预设的长宽特征，参考最相似的已标注样本来判断。</p>`;
 
-    const canvas = root.querySelector('[data-supervised-canvas]');
     const progress = root.querySelector('[data-supervised-progress]');
     const task = root.querySelector('[data-supervised-task]');
     const feedback = root.querySelector('[data-supervised-feedback]');
@@ -2805,10 +2634,9 @@ canvas.learning-stage { display: block; height: auto; }
     };
   }
 
-  window.learningDemos.imitation = (root) => {
+  window.learningDemos.imitation = (root, canvas) => {
     root.innerHTML = `
       <p class="lesson-task">先看司机怎么让行，再从更靠近斑马线的位置出发，看看模型怎么开。</p>
-      <div class="learning-stage"><canvas width="720" height="360" role="img" aria-label="车辆从左向右接近斑马线，行人从下向上过街的模拟画面"></canvas></div>
       <p class="module-note" data-imitation-action>示范路况 · 等待播放</p>
       <div class="learning-actions">
         <button type="button" class="primary" data-imitation-demo>播放司机示范</button>
@@ -2820,7 +2648,6 @@ canvas.learning-stage { display: block; height: auto; }
       if (seconds < .8) return 'cruise';
       return seconds < 1.55 ? 'slow' : 'stop';
     });
-    const canvas = root.querySelector('canvas');
     const action = root.querySelector('[data-imitation-action]');
     const feedback = root.querySelector('[data-imitation-feedback]');
     const demoButton = root.querySelector('[data-imitation-demo]');
@@ -2831,7 +2658,10 @@ canvas.learning-stage { display: block; height: auto; }
     function display(frame, title) {
       window.drawLearningRoad(canvas, { ...frame, braking: frame.action !== 'cruise' });
       const caption = `${title} · ${actionNames[frame.action]}`;
-      if (action.textContent !== caption) action.textContent = caption;
+      if (action.textContent !== caption) {
+        action.textContent = caption;
+        canvas.setAttribute('aria-label', `${caption}。小车从左向右接近斑马线，行人从下向上过街。`);
+      }
     }
 
     function play(frames, title, done) {
@@ -2881,6 +2711,7 @@ canvas.learning-stage { display: block; height: auto; }
       });
     });
 
+    canvas.setAttribute('aria-label', '司机示范的起点。小车从左向右接近斑马线，行人在横道旁等候。');
     window.drawLearningRoad(canvas, demonstration[0]);
     return () => cancelAnimationFrame(frameId);
   };
@@ -2889,278 +2720,502 @@ canvas.learning-stage { display: block; height: auto; }
 (() => {
   'use strict';
 
-  const actions = [
-    { id: 'keep', title: '保持车速', label: '原速', stopTime: 0, comfortDeduction: 0 },
-    { id: 'hard', title: '立即急刹', label: '急刹', stopTime: 0.42, comfortDeduction: 4 },
-    { id: 'smooth', title: '平稳停车', label: '平稳停车', stopTime: 0.98, comfortDeduction: 0 },
+  const examples = [
+    { id: 'supervised', label: '识别行人', method: '监督学习' },
+    { id: 'imitation', label: '看司机示范', method: '模仿学习' },
   ];
 
-  const startingPosition = 0.22;
-  const startingSpeed = 0.76;
-  const crosswalkEdge = 0.68;
-  const carHalfLength = 0.05;
-
-  function trialState(action, progress) {
-    const endTime = action.stopTime ? 1 : (0.64 - startingPosition) / startingSpeed;
-    const time = progress * endTime;
-    let travel = startingSpeed * time;
-
-    if (action.stopTime) {
-      const brakingTime = Math.min(time, action.stopTime);
-      travel = startingSpeed * brakingTime * (1 - brakingTime / (2 * action.stopTime));
-    }
-
-    return {
-      car: startingPosition + travel,
-      pedestrian: 0.10 + 0.60 * time,
-      braking: action.stopTime > 0 && time > 0,
-    };
-  }
-
-  function trialReward(action, state) {
-    if (state.car + carHalfLength >= crosswalkEdge && state.pedestrian < 0.60) {
-      return { value: -10, explanation: '行人还在车道内，车仍以原速逼近横道，扣 10 分。' };
-    }
-    if (action.comfortDeduction) {
-      return { value: 5 - action.comfortDeduction, explanation: '停车留出过街空间得 5 分。本场景有足够距离减速，额外的急刹扣 4 分。' };
-    }
-    return { value: 5, explanation: '车辆平稳停在横道前，给行人留出过街空间，得 5 分。' };
-  }
-
-  function signedScore(value) {
-    return `${value > 0 ? '+' : ''}${value.toFixed(Number.isInteger(value) ? 0 : 1)}`;
-  }
-
-  window.learningDemos.reinforcement = root => {
+  window.renderLearningExamples = (root, canvas, goToStage) => {
     root.innerHTML = `
-      <p class="lesson-task">行人已踏上横道，车还有足够距离减速。试一种动作，看看小车下一轮会怎么选。</p>
-      <div class="learning-stage"><canvas width="720" height="360" role="img" aria-label="行人过街，蓝色小车正驶向横道"></canvas></div>
-      <div class="segment-set learning-actions" role="group" aria-label="试跑动作">
-        ${actions.map(action => `<button type="button" data-rl-action="${action.id}" aria-pressed="false">${action.title}</button>`).join('')}
+      <div class="segment-set learning-example-tabs" role="group" aria-label="选择学习例子">
+        ${examples.map(({ id, label }) => `<button type="button" data-learning-example="${id}" aria-pressed="false">${label}</button>`).join('')}
       </div>
-      <div class="lesson-feedback" role="status" aria-live="polite" aria-atomic="true">
-        <p><strong data-rl-round>还没试跑</strong> <strong data-rl-score></strong></p>
-        <p data-rl-reason hidden></p>
-        <p data-rl-preference>小车目前还没有选择依据。</p>
-      </div>
-      <div class="learning-actions" role="group" aria-label="学习操作">
-        <button type="button" class="primary" data-rl-auto>让小车选择</button>
-        <button type="button" class="subtle" data-rl-reset>重置</button>
-      </div>
-      <div>
-        <p class="module-label">各动作的平均得分</p>
-        <dl class="module-metrics" aria-label="各动作的平均得分">
-          ${actions.map(action => `<div><dt>${action.label}</dt><dd data-rl-estimate="${action.id}">—</dd></div>`).join('')}
-        </dl>
-      </div>
-      <details class="module-details">
-        <summary>小车如何用这些分数学习</summary>
-        <p class="module-note">每次回到同一个起点，小车用本轮奖励更新这个动作的平均得分。自动试跑会先尝试未知动作，再选已试动作中平均得分最高的一个。分数采用本页的教学规则。</p>
-      </details>`;
+      <p class="module-label" data-learning-example-method></p>
+      <div class="learning-demo learning-example-body" data-learning-example-body></div>
+      <div class="learning-actions">
+        <button type="button" class="subtle learning-example-next" data-learning-example-next>开始练让行</button>
+      </div>`;
 
-    const canvas = root.querySelector('canvas');
-    const actionButtons = [...root.querySelectorAll('[data-rl-action]')];
-    const estimateNodes = [...root.querySelectorAll('[data-rl-estimate]')];
-    const roundNode = root.querySelector('[data-rl-round]');
-    const scoreNode = root.querySelector('[data-rl-score]');
-    const reasonNode = root.querySelector('[data-rl-reason]');
-    const preferenceNode = root.querySelector('[data-rl-preference]');
-    const autoButton = root.querySelector('[data-rl-auto]');
-    const resetButton = root.querySelector('[data-rl-reset]');
-    const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
-    const estimates = actions.map(() => ({ count: 0, mean: 0 }));
+    const options = [...root.querySelectorAll('[data-learning-example]')];
+    const method = root.querySelector('[data-learning-example-method]');
+    const body = root.querySelector('[data-learning-example-body]');
+    const next = root.querySelector('[data-learning-example-next]');
+    let active;
+    let dispose;
 
-    let frame = 0;
-    let round = 0;
-    let running = false;
-
-    function bestTriedAction() {
-      let best = -1;
-      estimates.forEach((estimate, i) => {
-        if (estimate.count && (best === -1 || estimate.mean > estimates[best].mean)) best = i;
-      });
-      return best;
+    function showExample(id) {
+      if (active === id) return;
+      dispose?.();
+      active = id;
+      options.forEach(button => button.setAttribute('aria-pressed', String(button.dataset.learningExample === id)));
+      method.textContent = examples.find(example => example.id === id).method;
+      dispose = window.learningDemos[id](body, canvas);
     }
 
-    function showEstimates() {
-      estimateNodes.forEach((node, i) => {
-        const estimate = estimates[i];
-        node.textContent = estimate.count ? signedScore(estimate.mean) : '—';
-        node.setAttribute('aria-label', estimate.count ? `已试 ${estimate.count} 次，平均 ${node.textContent} 分` : '尚未试跑');
-      });
-      const preferred = bestTriedAction();
-      preferenceNode.textContent = preferred < 0
-        ? '小车目前还没有选择依据。'
-        : `已尝试的动作里，小车目前倾向「${actions[preferred].title}」。`;
-    }
-
-    function setRunning(active) {
-      running = active;
-      actionButtons.forEach(button => { button.disabled = active; });
-      autoButton.disabled = active;
-    }
-
-    function finish(index, automaticReason) {
-      const action = actions[index];
-      const state = trialState(action, 1);
-      const reward = trialReward(action, state);
-      const estimate = estimates[index];
-      estimate.count += 1;
-      estimate.mean += (reward.value - estimate.mean) / estimate.count;
-      round += 1;
-
-      window.drawLearningRoad(canvas, state);
-      canvas.setAttribute('aria-label', `小车选择${action.title}。${reward.explanation}`);
-      roundNode.textContent = `第 ${round} 轮${automaticReason}`;
-      scoreNode.textContent = `${signedScore(reward.value)} 分`;
-      reasonNode.textContent = reward.explanation;
-      showEstimates();
-      setRunning(false);
-    }
-
-    function run(index, automaticReason = '') {
-      if (running) return;
-      const action = actions[index];
-      setRunning(true);
-      actionButtons.forEach((button, i) => button.setAttribute('aria-pressed', String(i === index)));
-      roundNode.textContent = `第 ${round + 1} 轮试跑中`;
-      scoreNode.textContent = '';
-      reasonNode.hidden = false;
-      reasonNode.textContent = `小车正在执行「${action.title}」。`;
-      canvas.setAttribute('aria-label', `小车正在执行${action.title}`);
-      if (reducedMotion.matches) {
-        finish(index, automaticReason);
-        return;
-      }
-
-      const startedAt = performance.now();
-      function animate(now) {
-        const progress = Math.min(1, (now - startedAt) / 900);
-        if (progress === 1) {
-          frame = 0;
-          finish(index, automaticReason);
-        } else {
-          window.drawLearningRoad(canvas, trialState(action, progress));
-          frame = requestAnimationFrame(animate);
-        }
-      }
-
-      window.drawLearningRoad(canvas, trialState(action, 0));
-      frame = requestAnimationFrame(animate);
-    }
-
-    function reset() {
-      cancelAnimationFrame(frame);
-      frame = 0;
-      round = 0;
-      estimates.forEach(estimate => { estimate.count = 0; estimate.mean = 0; });
-      actionButtons.forEach(button => button.setAttribute('aria-pressed', 'false'));
-      setRunning(false);
-      roundNode.textContent = '还没试跑';
-      scoreNode.textContent = '';
-      reasonNode.hidden = true;
-      canvas.setAttribute('aria-label', '行人过街，蓝色小车正驶向横道');
-      window.drawLearningRoad(canvas, trialState(actions[0], 0));
-      showEstimates();
-    }
-
-    actionButtons.forEach((button, index) => button.addEventListener('click', () => run(index)));
-    autoButton.addEventListener('click', () => {
-      const untried = estimates.findIndex(estimate => !estimate.count);
-      if (untried >= 0) run(untried, ' · 尝试新动作');
-      else run(bestTriedAction(), ' · 按经验选择');
-    });
-    resetButton.addEventListener('click', reset);
-    reset();
-
-    return () => cancelAnimationFrame(frame);
+    options.forEach(button => button.addEventListener('click', () => showExample(button.dataset.learningExample)));
+    next.addEventListener('click', () => goToStage(1));
+    showExample('supervised');
+    return () => dispose?.();
   };
 })();
 
 (() => {
   'use strict';
 
-  const lessons = [
-    {
-      title: '监督学习',
-      demo: 'supervised',
-      idea: '给样本标上类别，模型就能从有答案的例子中找规律。测试时用另一组画面，看看它能不能识别没见过的目标。',
-      sources: [
-        ['Cityscapes 道路图像标注数据集', 'https://www.cityscapes-dataset.com/dataset-overview/'],
-        ['Code.org 标注与测试活动', 'https://studio.code.org/courses/oceans/units/1/lessons/1/levels/2?lang=en-US'],
-      ],
-    },
-    {
-      title: '模仿学习',
-      demo: 'imitation',
-      idea: '把司机看到的路况和实际采取的动作配成一组组示范。这样，模型遇到类似路况时，就有示范动作可以参考。',
-      sources: [
-        ['MIT 讲义 · 从观察和动作记录中学习', 'https://underactuated.mit.edu/imitation.html'],
-        ['Waymo ChauffeurNet 研究动图', 'https://sites.google.com/view/waymo-learn-to-drive/'],
-      ],
-    },
-    {
-      title: '强化学习',
-      demo: 'reinforcement',
-      idea: '车辆尝试一个动作，环境按结果给出奖励。把每次得分带入下一轮，车辆就能逐步调整对不同动作的偏好。',
-      sources: [
-        ['Chae 等的强化学习制动仿真研究', 'https://arxiv.org/abs/1702.02302'],
-        ['REINFORCEjs 网格强化学习演示', 'https://www-cs-faculty.stanford.edu/people/karpathy/reinforcejs/gridworld_td.html'],
-      ],
-    },
-  ];
+  const contexts = Object.freeze(['crossing', 'clear']);
+  const actions = Object.freeze(['keep', 'slow', 'stop']);
+  const trainingLimit = 8;
+
+  const track = { crossingEdge: .68, carHalfLength: .053, laneClearance: .59, end: .88 };
+  const roadCases = {
+    training: { car: .22, speed: .58, pedestrian: .16, walkingSpeed: .29 },
+    testing: { car: .28, speed: .50, pedestrian: .14, walkingSpeed: .25 },
+  };
+  const movement = {
+    keep: { minimum: .58, deceleration: 0 },
+    slow: { minimum: .28, deceleration: .72 },
+    stop: { minimum: 0, deceleration: .59 },
+  };
+
+  function pose(road, context, action, seconds) {
+    const { minimum, deceleration } = movement[action];
+    const brakingSeconds = deceleration ? Math.min(seconds, (road.speed - minimum) / deceleration) : 0;
+    const speed = road.speed - deceleration * brakingSeconds;
+    const distance = road.speed * brakingSeconds - deceleration * brakingSeconds ** 2 / 2
+      + speed * (seconds - brakingSeconds);
+    return {
+      car: road.car + distance,
+      pedestrian: context === 'crossing' ? Math.min(1, road.pedestrian + road.walkingSpeed * seconds) : false,
+      braking: deceleration > 0 && seconds > 0,
+      speed,
+    };
+  }
+
+  function drive(road, context, action) {
+    const steps = 110;
+    const stepSeconds = .02;
+    for (let step = 1; step <= steps; step += 1) {
+      const duration = step * stepSeconds;
+      const state = pose(road, context, action, duration);
+      const reachesCrosswalk = state.car + track.carHalfLength >= track.crossingEdge;
+      if (reachesCrosswalk && context === 'crossing' && state.pedestrian < track.laneClearance) {
+        return { duration, conflict: true };
+      }
+      if (state.car >= track.end || step === steps) return { duration, conflict: false };
+    }
+  }
+
+  function score(context, action, conflict) {
+    if (conflict) {
+      return action === 'keep'
+        ? { reward: -10, reason: '车仍以原速逼近横道，行人还没离开本车道。' }
+        : { reward: -3, reason: '车已减速，但行人还没离开本车道，车就进入了横道。' };
+    }
+    if (context === 'crossing' && action === 'stop') return { reward: 5, reason: '车停在横道前，给行人留出过街空间。' };
+    if (context === 'crossing') return { reward: 2, reason: '车到达横道时，行人已经离开本车道。' };
+    if (action === 'stop') return { reward: -2, reason: '横道已清空，停车延长了本轮通过时间。' };
+    if (action === 'slow') return { reward: 2, reason: '横道已清空，减速通过比保持车速耗时更长。' };
+    return { reward: 5, reason: '横道已清空，车辆用原速通过了本轮教学场景。' };
+  }
+
+  function mapCases(mapper) {
+    return Object.fromEntries(contexts.map(context => [context, mapper(context)]));
+  }
+
+  function mapActions(mapper) {
+    return Object.fromEntries(actions.map(action => [action, mapper(action)]));
+  }
+
+  const trials = Object.fromEntries(Object.entries(roadCases).map(([key, road]) => [key,
+    mapCases(context => mapActions(action => drive(road, context, action))),
+  ]));
+
+  window.createYieldLearning = function createYieldLearning() {
+    let rounds;
+    let estimates;
+
+    function reset() {
+      rounds = [];
+      estimates = mapCases(() => mapActions(() => ({ count: 0, mean: null })));
+    }
+
+    function preferredAction(context) {
+      let best = null;
+      for (const action of actions) {
+        const { mean } = estimates[context][action];
+        if (mean !== null && (best === null || mean > estimates[context][best].mean)) best = action;
+      }
+      return best;
+    }
+
+    function trainRound() {
+      if (rounds.length >= trainingLimit) return null;
+      const context = contexts[rounds.length % contexts.length];
+      const unknown = actions.find(action => estimates[context][action].count === 0);
+      const action = unknown ?? preferredAction(context);
+      const { conflict } = trials.training[context][action];
+      const result = { context, action, ...score(context, action, conflict), source: unknown ? 'explore' : 'learned' };
+      const estimate = estimates[context][action];
+      estimate.count += 1;
+      const prior = estimate.mean ?? 0;
+      estimate.mean = prior + (result.reward - prior) / estimate.count;
+      rounds.push(result);
+      return { ...result };
+    }
+
+    function snapshot() {
+      return {
+        rounds: rounds.map(round => ({ ...round })),
+        values: mapCases(context => mapActions(action => estimates[context][action].mean)),
+        counts: mapCases(context => mapActions(action => estimates[context][action].count)),
+        policy: mapCases(preferredAction),
+      };
+    }
+
+    function evaluate(policy, context) {
+      const stored = policy?.[context];
+      const fallback = !actions.includes(stored);
+      const action = fallback ? 'keep' : stored;
+      const { conflict } = trials.testing[context][action];
+      return { context, action, ...score(context, action, conflict), fallback };
+    }
+
+    function frame(context, action, progress, test = false) {
+      const phase = test ? 'testing' : 'training';
+      const { duration } = trials[phase][context][action];
+      const t = Math.min(1, Math.max(0, progress));
+      const { car, pedestrian, braking } = pose(roadCases[phase], context, action, t * duration);
+      return { car: Math.min(track.end, car), pedestrian, braking };
+    }
+
+    reset();
+    return { trainRound, snapshot, evaluate, frame, reset, contexts, actions, trainingLimit };
+  };
+})();
+
+(() => {
+  'use strict';
+
+  const contextNames = { crossing: '行人正在过街', clear: '横道已清空' };
+  const actionNames = { keep: '保持车速', slow: '减速观察', stop: '停车让行' };
+
+  function score(value) {
+    if (value === null) return '—';
+    const sign = value > 0 ? '+' : value < 0 ? '−' : '';
+    return `${sign}${Math.abs(value).toFixed(Number.isInteger(value) ? 0 : 1)}`;
+  }
+
+  function createPlayback(canvas, model) {
+    const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+    let frame = 0;
+    let timer = 0;
+
+    function draw(context, action, progress, test = false) {
+      window.drawLearningRoad(canvas, model.frame(context, action, progress, test));
+    }
+
+    return {
+      draw,
+      play(trial, test, done) {
+        canvas.setAttribute('aria-label', `${contextNames[trial.context]}，小车选择${actionNames[trial.action]}`);
+        if (reducedMotion.matches) {
+          draw(trial.context, trial.action, 1, test);
+          done();
+          return;
+        }
+        const start = performance.now();
+        const duration = test ? 710 : 540;
+        function advance(now) {
+          const progress = Math.min(1, Math.max(0, (now - start) / duration));
+          draw(trial.context, trial.action, progress, test);
+          if (progress < 1) {
+            frame = requestAnimationFrame(advance);
+          } else {
+            frame = 0;
+            done();
+          }
+        }
+        draw(trial.context, trial.action, 0, test);
+        frame = requestAnimationFrame(advance);
+      },
+      after(ms, next) {
+        timer = window.setTimeout(() => {
+          timer = 0;
+          next();
+        }, ms);
+      },
+      stop() {
+        cancelAnimationFrame(frame);
+        clearTimeout(timer);
+        frame = 0;
+        timer = 0;
+      },
+    };
+  }
+
+  function renderTraining(root, canvas, model, goToStage) {
+    root.innerHTML = `<section class="yield-stage" aria-label="强化学习训练">
+      <div class="lesson-task"><p class="module-label">强化学习</p><p>看小车试跑、得分，再按经验选动作。</p></div>
+      <div class="learning-actions">
+        <button type="button" class="primary" data-yield-start></button>
+        <button type="button" class="subtle" data-yield-to-test hidden>换场景测试</button>
+      </div>
+      <div class="yield-status">
+        <strong data-yield-round></strong>
+        <progress max="${model.trainingLimit}" value="0" aria-label="训练轮数" data-yield-progress></progress>
+      </div>
+      <div class="lesson-feedback" role="status" aria-atomic="true" data-yield-feedback>
+        <p><strong data-yield-action></strong> <strong data-yield-reward></strong></p>
+        <p data-yield-reason></p>
+      </div>
+      <dl class="yield-policy-list" aria-label="当前策略" data-yield-policy>
+        ${model.contexts.map(context => `<div><dt>${contextNames[context]}</dt><dd data-yield-policy-context="${context}"></dd></div>`).join('')}
+      </dl>
+      <details class="module-details yield-detail">
+        <summary>查看教学得分和规则</summary>
+        <table class="yield-values" aria-label="各路况下动作的平均得分">
+          <thead><tr><th scope="col">路况</th>${model.actions.map(action => `<th scope="col">${actionNames[action]}</th>`).join('')}</tr></thead>
+          <tbody>${model.contexts.map(context => `<tr><th scope="row">${contextNames[context]}</th>${model.actions.map(action => `<td data-yield-value="${context}-${action}"></td>`).join('')}</tr>`).join('')}</tbody>
+        </table>
+        <p class="module-note">每次试跑后，小车更新该路况下这个动作的平均得分。先尝试未知动作，再选目前得分最高的动作。分数采用本页的教学规则。</p>
+      </details>
+    </section>`;
+
+    const playback = createPlayback(canvas, model);
+    const startButton = root.querySelector('[data-yield-start]');
+    const testButton = root.querySelector('[data-yield-to-test]');
+    const round = root.querySelector('[data-yield-round]');
+    const progress = root.querySelector('[data-yield-progress]');
+    const actionLabel = root.querySelector('[data-yield-action]');
+    const reward = root.querySelector('[data-yield-reward]');
+    const reason = root.querySelector('[data-yield-reason]');
+    let running = false;
+
+    function update() {
+      const state = model.snapshot();
+      const size = state.rounds.length;
+      const latest = state.rounds.at(-1);
+      round.textContent = `已完成 ${size} / ${model.trainingLimit} 轮`;
+      progress.value = size;
+      startButton.textContent = running ? '暂停训练' : size === 0 ? `训练 ${model.trainingLimit} 轮`
+        : size < model.trainingLimit ? '继续训练' : '重新训练';
+      testButton.hidden = !model.contexts.some(context => state.policy[context]);
+      testButton.disabled = running;
+      startButton.classList.toggle('primary', size < model.trainingLimit || running);
+      startButton.classList.toggle('subtle', size === model.trainingLimit && !running);
+      testButton.classList.toggle('primary', size === model.trainingLimit && !running);
+      testButton.classList.toggle('subtle', size < model.trainingLimit || running);
+
+      if (latest) {
+        actionLabel.textContent = `${contextNames[latest.context]} · ${actionNames[latest.action]}`;
+        reward.textContent = `${score(latest.reward)} 分`;
+        reason.textContent = latest.reason;
+      } else {
+        actionLabel.textContent = '还没开始训练';
+        reward.textContent = '';
+        reason.textContent = '点「训练」观察小车的动作和得分。';
+      }
+      for (const context of model.contexts) {
+        const selected = state.policy[context];
+        root.querySelector(`[data-yield-policy-context="${context}"]`).textContent = selected ? actionNames[selected] : '等待试跑';
+        for (const action of model.actions) {
+          root.querySelector(`[data-yield-value="${context}-${action}"]`).textContent = score(state.values[context][action]);
+        }
+      }
+      return state;
+    }
+
+    function showLast(state) {
+      const latest = state.rounds.at(-1);
+      if (latest) {
+        playback.draw(latest.context, latest.action, 1);
+        canvas.setAttribute('aria-label', `${contextNames[latest.context]}，${actionNames[latest.action]}得${score(latest.reward)}分`);
+      } else {
+        playback.draw(model.contexts[0], 'keep', 0);
+        canvas.setAttribute('aria-label', '训练场景，蓝色小车驶向斑马线，行人正在过街');
+      }
+    }
+
+    function train() {
+      const trial = model.trainRound();
+      if (!trial) {
+        running = false;
+        update();
+        return;
+      }
+      actionLabel.textContent = `${contextNames[trial.context]} · ${actionNames[trial.action]}`;
+      reward.textContent = '';
+      reason.textContent = trial.source === 'explore' ? '尝试还未试过的动作。' : '按已知得分选择动作。';
+      playback.play(trial, false, () => {
+        const finished = model.snapshot().rounds.length >= model.trainingLimit;
+        if (finished) running = false;
+        update();
+        if (!finished) playback.after(370, train);
+      });
+    }
+
+    startButton.addEventListener('click', () => {
+      if (running) {
+        running = false;
+        playback.stop();
+        showLast(update());
+        return;
+      }
+      if (model.snapshot().rounds.length >= model.trainingLimit) model.reset();
+      running = true;
+      update();
+      train();
+    });
+    testButton.addEventListener('click', () => goToStage(2));
+    showLast(update());
+    return () => playback.stop();
+  }
+
+  function renderTest(root, canvas, model, goToStage) {
+    const frozen = model.snapshot().policy;
+    const baselinePolicy = Object.fromEntries(model.contexts.map(context => [context, null]));
+    root.innerHTML = `<section class="yield-stage" aria-label="冻结策略测试">
+      <p class="module-label yield-test-mode" data-yield-test-mode>测试模式 · 策略已锁定</p>
+      <p class="lesson-task">换个起点，用同一路况比较两次试跑。</p>
+      <div class="segment-set" role="group" aria-label="测试路况">
+        ${model.contexts.map(context => `<button type="button" data-yield-test-context="${context}" aria-pressed="false">${contextNames[context]}</button>`).join('')}
+      </div>
+      <div class="learning-actions">
+        <button type="button" class="primary" data-yield-run-test>播放同场对比</button>
+        <button type="button" class="subtle" data-yield-to-training>回到训练</button>
+      </div>
+      <div class="yield-compare" data-yield-test-result hidden>
+        <div><h3>原速基线</h3><p data-yield-baseline></p></div>
+        <div><h3>训练后</h3><p data-yield-trained></p></div>
+      </div>
+      <p class="lesson-feedback module-note" role="status" data-yield-test-status></p>
+    </section>`;
+
+    const playback = createPlayback(canvas, model);
+    const testButton = root.querySelector('[data-yield-run-test]');
+    const backButton = root.querySelector('[data-yield-to-training]');
+    const contextButtons = [...root.querySelectorAll('[data-yield-test-context]')];
+    const status = root.querySelector('[data-yield-test-status]');
+    const outcome = root.querySelector('[data-yield-test-result]');
+    const baselineResult = root.querySelector('[data-yield-baseline]');
+    const trainedResult = root.querySelector('[data-yield-trained]');
+    let selected;
+
+    function choose(context) {
+      selected = context;
+      contextButtons.forEach(button => button.setAttribute('aria-pressed', String(button.dataset.yieldTestContext === context)));
+      outcome.hidden = true;
+      const available = Boolean(frozen[context]);
+      testButton.disabled = !available;
+      testButton.hidden = !available;
+      backButton.classList.toggle('primary', !available);
+      backButton.classList.toggle('subtle', available);
+      status.textContent = available ? '先看原速基线，再看冻结策略下小车的选择。测试结果只用于比较。'
+        : '这一路况还没有训练记录。先回到训练试跑，再来看对比。';
+      playback.draw(context, 'keep', 0, true);
+      canvas.setAttribute('aria-label', `测试场景，${contextNames[context]}，小车从新的位置出发`);
+    }
+
+    function showResult(baseline, trained) {
+      baselineResult.textContent = `${actionNames[baseline.action]} · ${score(baseline.reward)} 分`;
+      trainedResult.textContent = `${actionNames[trained.action]} · ${score(trained.reward)} 分`;
+      outcome.hidden = false;
+      status.textContent = trained.reason;
+      testButton.disabled = false;
+      testButton.textContent = '再看一次';
+      contextButtons.forEach(button => { button.disabled = false; });
+    }
+
+    contextButtons.forEach(button => button.addEventListener('click', () => {
+      testButton.textContent = '播放同场对比';
+      choose(button.dataset.yieldTestContext);
+    }));
+    backButton.addEventListener('click', () => goToStage(1));
+    testButton.addEventListener('click', () => {
+      const baseline = model.evaluate(baselinePolicy, selected);
+      const trained = model.evaluate(frozen, selected);
+      testButton.disabled = true;
+      contextButtons.forEach(button => { button.disabled = true; });
+      outcome.hidden = true;
+      status.textContent = '第一遍 · 原速基线';
+      playback.play(baseline, true, () => {
+        playback.after(350, () => {
+          status.textContent = '第二遍 · 训练后的选择';
+          playback.play(trained, true, () => showResult(baseline, trained));
+        });
+      });
+    });
+    choose(model.contexts.find(context => frozen[context]) || model.contexts[0]);
+    return () => playback.stop();
+  }
+
+  window.renderYieldStage = (root, canvas, model, stage, goToStage) => stage === 1
+    ? renderTraining(root, canvas, model, goToStage) : renderTest(root, canvas, model, goToStage);
+})();
+
+(() => {
+  'use strict';
+
+  const learningStages = ['看例子', '练让行', '换场景测试'];
 
   function renderLearning(root) {
     root.innerHTML = `
-      <div data-learning-intro></div>
-      <section class="module-panel learning-panel" aria-labelledby="learning-experiments-title">
-        <header class="learning-panel-heading">
-          <h2 id="learning-experiments-title" tabindex="-1">动手做实验</h2>
-          <p class="module-note">选一种学习方式，跟着画面提示操作。</p>
+      <section class="module-panel learning-workspace" aria-labelledby="learning-workspace-title">
+        <header class="learning-workspace-heading">
+          <h2 id="learning-workspace-title">AI 怎样学会在路口让行？</h2>
+          <p class="module-note">看小车怎样从例子和试跑结果中学会让行。</p>
         </header>
-        <div class="segment-set learning-tabs" role="group" aria-label="选择一种学习方式">
-          ${lessons.map((lesson, i) => `<button type="button" data-lesson="${i}" aria-pressed="${i === 0}">${lesson.title}</button>`).join('')}
+        <div class="segment-set learning-stage-tabs" role="group" aria-label="学习步骤">
+          ${learningStages.map((title, i) => `<button type="button" data-learning-stage="${i}" aria-pressed="${i === 0}" aria-controls="learning-stage-body">${title}</button>`).join('')}
         </div>
-        <div class="lesson-body" data-lesson-body></div>
-      </section>`;
+        <div class="learning-workspace-layout">
+          <figure class="learning-playfield">
+            <canvas class="learning-stage" width="720" height="360" role="img" data-learning-road></canvas>
+            <figcaption class="legend"><span><i class="vehicle-key" aria-hidden="true"></i>本车</span><span><i class="ped-key" aria-hidden="true"></i>行人</span><span>路口示意</span></figcaption>
+          </figure>
+          <div id="learning-stage-body" class="learning-stage-body"></div>
+        </div>
+      </section>
+      <details class="module-panel learning-process">
+        <summary>模型学完以后会怎样？</summary>
+        <ol class="learning-process-flow">
+          <li><strong>训练</strong><span>用样本、示范或试跑反馈更新模型。</span></li>
+          <li><strong>评估</strong><span>换一批场景，检查模型能否应对新情况。</span></li>
+          <li><strong>部署</strong><span>把通过评估的模型装到运行系统里。</span></li>
+          <li><strong>推理</strong><span>车用当前模型处理眼前路况，给出判断或动作。</span></li>
+        </ol>
+        <p class="module-note">评估发现的新问题可以记录下来，供下一次训练使用。</p>
+        <p class="module-source"><a href="https://developers.google.com/machine-learning/glossary/fundamentals#inference" target="_blank" rel="noopener noreferrer">Google 机器学习术语</a> · <a href="https://sites.google.com/view/waymo-learn-to-drive/" target="_blank" rel="noopener noreferrer">Waymo 驾驶示范研究</a> · <a href="https://arxiv.org/abs/1702.02302" target="_blank" rel="noopener noreferrer">强化学习制动研究</a></p>
+        <a class="subtle" href="#/lab/simulation">去统一仿真实验室</a>
+      </details>`;
 
-    const intro = root.querySelector('[data-learning-intro]');
-    const disposeIntro = window.renderLearningIntro(intro);
-    const experiments = root.querySelector('.learning-panel');
-    const experimentsTitle = root.querySelector('#learning-experiments-title');
-    intro.querySelector('[data-learning-jump]').addEventListener('click', () => {
-      const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-      experimentsTitle.focus({ preventScroll: true });
-      experiments.scrollIntoView({ block: 'start', behavior: reduceMotion ? 'auto' : 'smooth' });
-    });
-
-    const body = root.querySelector('[data-lesson-body]');
-    const tabs = Array.from(root.querySelectorAll('[data-lesson]'));
+    const workspace = root.querySelector('.learning-workspace');
+    const canvas = root.querySelector('[data-learning-road]');
+    const body = root.querySelector('#learning-stage-body');
+    const tabs = [...root.querySelectorAll('[data-learning-stage]')];
+    const model = window.createYieldLearning();
     let active = -1;
     let dispose;
 
-    function showLesson(index) {
+    function showStage(index) {
       if (index === active) return;
       dispose?.();
       active = index;
-      const lesson = lessons[index];
       tabs.forEach((tab, i) => tab.setAttribute('aria-pressed', String(i === index)));
-      body.innerHTML = `
-        <div class="learning-demo"></div>
-        <details class="module-details learning-sources">
-          <summary>原理与资料来源</summary>
-          <p class="module-note">${lesson.idea}</p>
-          ${lesson.sources.map(([name, link]) => `<p class="module-source"><a href="${link}" target="_blank" rel="noopener noreferrer">${name}</a></p>`).join('')}
-        </details>`;
-      dispose = window.learningDemos[lesson.demo](body.querySelector('.learning-demo'));
+      dispose = index === 0
+        ? window.renderLearningExamples(body, canvas, goToStage)
+        : window.renderYieldStage(body, canvas, model, index, goToStage);
     }
 
-    tabs.forEach((tab, i) => tab.addEventListener('click', () => showLesson(i)));
-    showLesson(0);
-    return () => {
-      disposeIntro?.();
-      dispose?.();
-    };
+    function goToStage(index) {
+      showStage(index);
+      tabs[index].focus({ preventScroll: true });
+      workspace.scrollIntoView({ block: 'start', inline: 'nearest' });
+    }
+
+    tabs.forEach((tab, i) => tab.addEventListener('click', () => showStage(i)));
+    showStage(0);
+    return () => dispose?.();
   }
 
   const questions = [
