@@ -3152,9 +3152,9 @@ window.a06Views = Object.create(null);
   const maxBraking = 5;
   const crossingTimes = { cross: 3, late: 4.5, wait: Infinity };
   const simulationPresets = {
-    waiting: { name: '行人等候', summary: '视野开阔，无人过街', speed: 40, walk: 'wait', sight: 'clear', policy: 'reactive' },
-    early: { name: '提前减速', summary: '有遮挡，接近时减速', speed: 40, walk: 'cross', sight: 'blocked', policy: 'early' },
-    reactive: { name: '看见再刹', summary: '同一遮挡，见人再刹', speed: 40, walk: 'cross', sight: 'blocked', policy: 'reactive' },
+    waiting: { name: '正常通行', summary: '行人在路边等候', speed: 40, walk: 'wait', sight: 'clear', policy: 'reactive' },
+    early: { name: '减速让行', summary: '有遮挡，提前减速', speed: 40, walk: 'cross', sight: 'blocked', policy: 'early' },
+    reactive: { name: '发生碰撞', summary: '同一遮挡，见人再刹', speed: 40, walk: 'cross', sight: 'blocked', policy: 'reactive' },
   };
 
   function advance(state, settings, dt) {
@@ -3195,11 +3195,11 @@ window.a06Views = Object.create(null);
     if (gap === 0) {
       state.done = true;
       state.outcome = 'contact';
-      state.action = '发生接触，试跑结束';
+      state.action = '发生碰撞，试跑结束';
     } else if (state.position >= 113) {
       state.done = true;
       state.outcome = 'passed';
-      state.action = state.braked ? '减速后通过' : '保持车速通过';
+      state.action = state.braked ? '减速后通过' : '正常通行';
     } else if (state.time >= 24) {
       state.done = true;
       state.action = '实验时间结束';
@@ -3211,7 +3211,7 @@ window.a06Views = Object.create(null);
       root.innerHTML = `
         <div class="module-grid simulation-grid">
           <section class="module-panel module-wide simulation-presets" aria-labelledby="simulation-presets-title">
-            <h2 id="simulation-presets-title">点选场景，立即试跑</h2>
+            <h2 id="simulation-presets-title">选择结果，立即试跑</h2>
             <div class="simulation-preset-list">
               ${Object.entries(simulationPresets).map(([id, preset]) => `
                 <button type="button" data-preset="${id}" aria-pressed="false">
@@ -3255,7 +3255,7 @@ window.a06Views = Object.create(null);
               <button type="button" data-policy="early">提前防御</button>
               <button type="button" data-policy="reactive">看见后制动</button>
             </div>
-            <p class="module-note">比较「提前减速」和「看见再刹」，两次试跑只有驾驶策略不同。手动调整参数后，点「运行实验」重新试跑。</p>
+            <p class="module-note">「减速让行」和「发生碰撞」使用同一组车速、遮挡和行人动作，只改变驾驶策略。手动调整参数后，点「运行实验」重新试跑。</p>
           </section>
           <details class="module-details module-wide">
             <summary>仿真假设</summary>
