@@ -373,17 +373,17 @@ button[aria-disabled="true"] { cursor: default; }
 .a06-methods button strong, .a06-methods button small { display: block; }
 .a06-methods button small { margin-top: .18rem; font-size: .72rem; color: var(--a06-muted); font-weight: 500; }
 .a06-workspace, .a06-view, #a06-chapter-content { display: grid; min-width: 0; gap: var(--a06-gap); }
-.a06:has(.sup-lesson, .a06-cluster-lesson) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-.a06:has(.sup-lesson, .a06-cluster-lesson) .a06-workspace { display: contents; }
-.a06:has(.sup-lesson, .a06-cluster-lesson) .a06-nav { grid-area: 1 / 1; }
-.a06:has(.sup-lesson, .a06-cluster-lesson) .a06-methods {
+.a06:has(.sup-lesson, .a06-cluster-lesson, .a06-reward-lesson) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.a06:has(.sup-lesson, .a06-cluster-lesson, .a06-reward-lesson) .a06-workspace { display: contents; }
+.a06:has(.sup-lesson, .a06-cluster-lesson, .a06-reward-lesson) .a06-nav { grid-area: 1 / 1; }
+.a06:has(.sup-lesson, .a06-cluster-lesson, .a06-reward-lesson) .a06-methods {
   grid-area: 1 / 2;
   position: sticky;
   z-index: 1;
   top: calc(49px + env(safe-area-inset-top));
 }
-.sideways-layout .a06:has(.sup-lesson, .a06-cluster-lesson) .a06-methods { top: 0; }
-.a06:has(.sup-lesson, .a06-cluster-lesson) :is(#a06-chapter-content, .a06-sources) { grid-column: 1 / -1; }
+.sideways-layout .a06:has(.sup-lesson, .a06-cluster-lesson, .a06-reward-lesson) .a06-methods { top: 0; }
+.a06:has(.sup-lesson, .a06-cluster-lesson, .a06-reward-lesson) :is(#a06-chapter-content, .a06-sources) { grid-column: 1 / -1; }
 .a06 h2, .a06 h3, .a06 h4 { margin: 0; line-height: 1.35; color: #f1faff; }
 .a06 h2, .a06 h3 { font-size: 1.10rem; }
 .a06 h4 { font-size: 1rem; }
@@ -522,9 +522,82 @@ button[aria-disabled="true"] { cursor: default; }
   font-size: .74rem;
 }
 .cluster-results strong { color: var(--cluster-color); font-size: .82rem; }
-.a06-reward-actions, .a06-reward-metrics { display: grid; gap: .31rem; font-size: .85rem; color: var(--a06-muted); }
+.module-content:has(.a06-reward-lesson) { padding-block-start: 6px; }
+.a06-reward-lesson { display: grid; gap: var(--a06-gap); }
+.a06-reward-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: .32rem .5rem;
+  padding: .25rem .35rem;
+}
+.a06-reward-toolbar .a06-controls { gap: .3rem; }
+.a06-reward-toolbar .a06-controls button { min-width: 44px; padding-inline: .5rem; }
+.a06-reward-metrics {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: .2rem .55rem;
+  color: var(--a06-muted);
+  font-size: .8rem;
+  font-variant-numeric: tabular-nums;
+}
+.a06-reward-metrics strong { color: var(--a06-accent); }
+.a06-reward-grid {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.12fr);
+  align-items: stretch;
+}
+.a06-reward-grid .a06-panel { gap: .28rem; padding: .36rem; }
+.a06-reward-actions {
+  display: grid;
+  gap: .23rem;
+  color: var(--a06-muted);
+  font-size: .8rem;
+  line-height: 1.36;
+}
+.a06-reward-actions strong { color: #eff7fa; }
+.a06-reward-actions .a06-status { padding: .24rem .4rem; font-size: inherit; }
+.a06-reward-road canvas {
+  max-height: clamp(72px, calc(var(--turned-height, 100dvh) - 246px), 180px);
+  object-fit: contain;
+  background: #0b1926;
+}
+.a06-reward-table {
+  width: 100%;
+  table-layout: fixed;
+  border-collapse: collapse;
+  font-size: clamp(.72rem, calc(var(--a06-screen-width) * .018), .85rem);
+  line-height: 1.25;
+}
+.a06-reward-table caption {
+  padding: .03rem .15rem .28rem;
+  color: #f1faff;
+  text-align: start;
+  font-size: .93rem;
+  font-weight: 740;
+}
+.a06-reward-table :is(th, td) {
+  padding: .17rem .12rem;
+  border-block-start: 1px solid var(--a06-edge);
+}
+.a06-reward-table tr > :first-child { width: 29%; }
+.a06-reward-table th { text-align: start; color: #e8f4f7; }
+.a06-reward-table td { text-align: center; color: var(--a06-muted); }
+.a06-reward-table td span { display: block; }
+.a06-reward-table td b { font-size: 1.06em; font-variant-numeric: tabular-nums; }
+.a06-reward-table [data-reward-tone="plus"] { color: var(--a06-accent); }
+.a06-reward-table [data-reward-tone="minus"] { color: #ffb2a5; }
+.a06-reward-table [data-reward-tone="zero"] { color: #e8f4f7; }
+.a06-reward-table td[data-reward-current] {
+  background: #1c3c3c;
+  box-shadow: inset 0 0 0 1px #70bba9;
+  color: #e8f4f7;
+}
+.a06-reward-table tr:has(td[data-reward-current]) th { color: var(--a06-accent); }
 .a06-reward-policy ul { display: grid; gap: .25rem; margin: 0; padding-inline-start: 1.1rem; color: var(--a06-muted); font-size: .82rem; }
 .a06-reward-policy strong { color: var(--a06-accent); }
+.a06-reward-details summary { min-height: 44px; padding-block: .62rem; }
 .a06-reward-details p { margin-top: .45rem; }
 .a06-challenge > button { justify-self: start; }
 .a06-challenge .a06-is-answer { opacity: 1; background: #203b39; color: #ddfff3; border-color: #86cdb6; }
@@ -4468,6 +4541,7 @@ window.a06Views = Object.create(null);
   const futureWeight = .85;
   const trainingRounds = 8;
   const roundStepLimit = 7;
+  const initialFeedback = '每走一步，右侧会标出这一步的得分。';
   const blankTable = () => actionNames.map(actions => actions.map(() => 0));
 
   function bestAction(row) {
@@ -4498,39 +4572,54 @@ window.a06Views = Object.create(null);
     return score > 0 ? `+${score}` : '0';
   }
 
+  function renderRewardRules() {
+    return stateNames.map((name, state) => {
+      const cells = transitions[state].map(({ reward }, action) => {
+        const tone = reward === 0 ? 'zero' : reward > 0 ? 'plus' : 'minus';
+        return `<td data-a06-reward-rule="${state}-${action}"><span>${actionNames[state][action]}</span><b data-reward-tone="${tone}">${displayScore(reward)}</b></td>`;
+      });
+      return `<tr><th scope="row">${name}</th>${cells.join('')}</tr>`;
+    }).join('');
+  }
+
   window.a06Views ??= Object.create(null);
   window.a06Views.reward = function (root) {
     root.innerHTML = `
-      <div class="a06-grid a06-reward-grid">
-        <div class="a06-visual a06-panel a06-reward-road">
-          <canvas width="720" height="360" role="img" aria-label="路口示意，蓝色小车正在接近斑马线" data-a06-reward-road></canvas>
-          <div class="a06-reward-actions">
-            <p><strong data-a06-reward-state>${stateNames[0]}</strong><span data-a06-reward-action> · 等待试跑</span></p>
-            <p class="a06-status" data-a06-reward-feedback>看看小车怎样根据每个动作的得分，调整下一次的选择。</p>
+      <div class="a06-reward-lesson">
+        <section class="a06-panel a06-reward-toolbar" aria-label="模拟路口训练">
+          <div class="a06-controls">
+            <button class="primary" type="button" data-a06-reward-train>训练 ${trainingRounds} 轮</button>
+            <button class="subtle" type="button" data-a06-reward-step>训练 1 轮</button>
+            <button class="subtle" type="button" data-a06-reward-test disabled>用当前策略试跑</button>
+            <button class="subtle" type="button" data-a06-reward-reset>重置</button>
           </div>
-        </div>
-        <div class="a06-side">
-          <section class="a06-panel">
-            <h3>让小车在模拟路口练习</h3>
-            <p>小车先试几种动作，环境根据结果加分或扣分。练过以后，再看看它会怎么选。</p>
-            <div class="a06-controls">
-              <button class="primary" type="button" data-a06-reward-train>训练 ${trainingRounds} 轮</button>
-              <button class="subtle" type="button" data-a06-reward-step>训练 1 轮</button>
-              <button class="subtle" type="button" data-a06-reward-test disabled>用当前策略试跑</button>
-              <button class="subtle" type="button" data-a06-reward-reset>重置</button>
+          <div class="a06-reward-metrics">
+            <p>已训练 <strong data-a06-reward-round>0</strong> 轮</p>
+            <p>本轮得分 <strong data-a06-reward-score>0</strong></p>
+          </div>
+        </section>
+        <div class="a06-grid a06-reward-grid">
+          <div class="a06-visual a06-panel a06-reward-road">
+            <div class="a06-reward-actions">
+              <p><strong data-a06-reward-state>${stateNames[0]}</strong><span data-a06-reward-action> · 等待试跑</span></p>
+              <p class="a06-status" data-a06-reward-feedback>${initialFeedback}</p>
             </div>
-            <div class="a06-reward-metrics">
-              <p>已训练 <strong data-a06-reward-round>0</strong> 轮 · 本轮得分 <strong data-a06-reward-score>0</strong></p>
-              <p class="a06-status" role="status" data-a06-reward-result>选「训练 1 轮」可以慢慢看。</p>
-            </div>
-          </section>
-          <section class="a06-panel a06-reward-policy">
-            <h3>按当前经验会怎么选？</h3>
-            <ul>
-              ${stateNames.map((name, state) => `<li>${name} · <strong data-a06-reward-choice="${state}">待练习</strong></li>`).join('')}
-            </ul>
+            <canvas width="720" height="360" role="img" aria-label="路口示意，蓝色小车正在接近斑马线" data-a06-reward-road></canvas>
+          </div>
+          <section class="a06-panel a06-reward-rules">
+            <table class="a06-reward-table" data-a06-reward-rules>
+              <caption>加扣分规则</caption>
+              <tbody>${renderRewardRules()}</tbody>
+            </table>
           </section>
         </div>
+        <section class="a06-panel a06-reward-policy">
+          <h3>按当前经验会怎么选？</h3>
+          <p class="a06-status" role="status" data-a06-reward-result>选「训练 1 轮」可以慢慢看。</p>
+          <ul>
+            ${stateNames.map((name, state) => `<li>${name} · <strong data-a06-reward-choice="${state}">待练习</strong></li>`).join('')}
+          </ul>
+        </section>
       </div>
       <details class="a06-panel a06-reward-details">
         <summary>小车怎样用得分学习？</summary>
@@ -4551,6 +4640,13 @@ window.a06Views = Object.create(null);
     let busy = false;
     let timer;
     let animation;
+    let activeRule;
+
+    function highlightRule(rule) {
+      activeRule?.removeAttribute('data-reward-current');
+      activeRule = rule;
+      activeRule?.setAttribute('data-reward-current', '');
+    }
 
     function showRoad(road) {
       frame = road;
@@ -4607,6 +4703,7 @@ window.a06Views = Object.create(null);
     function startRound(remaining, frozenPolicy) {
       let total = 0;
       let moves = 0;
+      highlightRule();
       field('score').textContent = '0';
       field('state').textContent = stateNames[0];
       field('action').textContent = '';
@@ -4650,6 +4747,7 @@ window.a06Views = Object.create(null);
           if (!frozenPolicy) updatePolicy();
           field('score').textContent = displayScore(total);
           field('feedback').textContent = `${displayScore(outcome.reward)} 分 · ${outcome.feedback}`;
+          highlightRule(root.querySelector(`[data-a06-reward-rule="${state}-${outcome.action}"]`));
           const finished = outcome.next === null || moves === roundStepLimit;
           if (moves === roundStepLimit && outcome.next !== null) {
             field('feedback').textContent += '本轮已达到教学步数上限。';
@@ -4680,11 +4778,12 @@ window.a06Views = Object.create(null);
       stopPlayback();
       model = makeTrainingModel();
       rounds = 0;
+      highlightRule();
       field('round').textContent = '0';
       field('score').textContent = '0';
       field('state').textContent = stateNames[0];
       field('action').textContent = ' · 等待试跑';
-      field('feedback').textContent = '看看小车怎样根据每个动作的得分，调整下一次的选择。';
+      field('feedback').textContent = initialFeedback;
       field('result').textContent = '已重置。可以重新训练。';
       canvas.setAttribute('aria-label', '路口示意，蓝色小车正在接近斑马线');
       showRoad(initialRoad);
