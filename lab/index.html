@@ -2804,7 +2804,8 @@ window.a06Views = Object.create(null);
   const totalRounds = 10;
   const learningRate = 1.2;
   const arrowDuration = 640;
-  const valueDuration = 400;
+  const updateArrowDuration = 320;
+  const valueDuration = 600;
   const stages = ['读入样本', '给出预测', '计算损失', '反向传播', '更新参数'];
 
   function createModel() {
@@ -2879,6 +2880,8 @@ window.a06Views = Object.create(null);
     const output = [425, 110];
     const reverse = phase === 3;
     const directional = phase === 1 || reverse;
+    const updating = phase === 4;
+    const targets = effects.updateTargets;
     const arrowProgress = effects.arrowProgress ?? 1;
     const firstLink = Math.min(1, arrowProgress * 2);
     const secondLink = Math.max(0, arrowProgress * 2 - 1);
@@ -2907,14 +2910,14 @@ window.a06Views = Object.create(null);
       ctx.moveTo(startX, startY);
       ctx.lineTo(endX, endY);
       ctx.lineWidth = focusWeight ? 2.7 : Math.min(2.2, 1 + Math.abs(weight));
-      ctx.strokeStyle = focusWeight ? '#ffd17c' : '#31536c';
+      ctx.strokeStyle = focusWeight ? '#846645' : '#31536c';
       ctx.stroke();
       if (!progress) return;
       const tipX = interpolate(startX, endX, progress);
       const tipY = interpolate(startY, endY, progress);
       const arrowSize = Math.min(9, Math.hypot(tipX - startX, tipY - startY) / 2);
       ctx.lineWidth = 3;
-      ctx.strokeStyle = reverse ? '#f8ba84' : '#71e9db';
+      ctx.strokeStyle = updating ? '#ffd17c' : reverse ? '#f8ba84' : '#71e9db';
       ctx.beginPath();
       ctx.moveTo(startX, startY);
       ctx.lineTo(tipX, tipY);
@@ -2952,10 +2955,14 @@ window.a06Views = Object.create(null);
     hidden.forEach((point, index) => {
       inputs.forEach((input, inputIndex) => {
         const featured = index === 0 && inputIndex === 0;
-        link(input, point, model.hiddenWeights[index][inputIndex],
-          directional && featured ? (reverse ? secondLink : firstLink) : 0, phase === 4 && featured);
+        const updateTarget = updating && inputIndex === 0 && targets?.hidden[index];
+        let progress = updateTarget ? firstLink : 0;
+        if (directional && featured) progress = reverse ? secondLink : firstLink;
+        link(input, point, model.hiddenWeights[index][inputIndex], progress, updating && featured);
       });
-      link(point, output, model.outputWeights[index], directional && index === 0 ? (reverse ? firstLink : secondLink) : 0);
+      let progress = updating && targets?.score && index === targets.source ? secondLink : 0;
+      if (directional && index === 0) progress = reverse ? firstLink : secondLink;
+      link(point, output, model.outputWeights[index], progress);
     });
     node(inputs[0], decimal(features[0]), '轮廓特征', phase <= 1);
     node(inputs[1], decimal(features[1]), '姿态特征', phase <= 1);
@@ -3042,6 +3049,7 @@ window.a06Views = Object.create(null);
     let timer;
     let visualFrame;
     let latestPrediction;
+    let updateTargets;
 
     function describe(prediction) {
       const text = [
@@ -3049,7 +3057,7 @@ window.a06Views = Object.create(null);
         `模型用当前权重处理两项特征，给这个样本打出 ${percentage(prediction.probability)} 的行人得分。这一步叫前向传播。`,
         '把每个预测与对应标签比较。损失函数计算偏差，再把 6 个训练样本的损失取平均。',
         '从输出沿连线往回算，得到梯度。梯度告诉我们，每项权重该往哪个方向调才能降低损失。',
-        `优化器使用梯度更新模型。图中高亮的权重从 ${lastWeight.toFixed(3)} 调到 ${model.hiddenWeights[0][0].toFixed(3)}，接着重新预测。`,
+        `模型更新权重后重新计算。金色箭头指向变动的数值。示例权重从 ${lastWeight.toFixed(3)} 调到 ${model.hiddenWeights[0][0].toFixed(3)}。`,
       ];
       if (phase === 4 && round === totalRounds) {
         return ['完成一次教学训练', `训练集平均损失从 ${initialLoss.toFixed(3)} 降到 ${lastLoss.toFixed(3)}。模型对这组训练样本的判断更接近标签了。`];
@@ -3066,22 +3074,36 @@ window.a06Views = Object.create(null);
       stopAnimation();
       const previous = latestPrediction;
       latestPrediction = prediction;
+      if (phase !== 4) updateTargets = undefined;
+      else if (animate && previous) {
+        const hidden = prediction.hidden.map((value, index) => decimal(value) !== decimal(previous.hidden[index]));
+        updateTargets = {
+          hidden,
+          score: percentage(prediction.probability) !== percentage(previous.probability),
+          source: Math.max(0, hidden.findIndex(Boolean)),
+        };
+      }
       const { features } = roadExample;
-      const draw = (values = prediction, effects) => drawNetwork(canvas, model, features, values, phase, effects);
+      function draw(values = prediction, effects) {
+        drawNetwork(canvas, model, features, values, phase, { updateTargets, ...effects });
+        const score = percentage(values.probability);
+        if (scoreOutput.textContent !== score) scoreOutput.textContent = score;
+      }
       if (!animate || !visible || motionPreference.matches) {
         draw();
         return;
       }
-      const arrows = phase === 1 || phase === 3;
-      const changedHidden = prediction.hidden.map((value, index) => decimal(value) !== decimal(previous.hidden[index]));
-      const changedScore = percentage(prediction.probability) !== percentage(previous.probability);
-      const changed = changedScore || changedHidden.some(Boolean);
-      if (!arrows && !changed) {
+      const directional = phase === 1 || phase === 3;
+      const changingValues = updateTargets?.score || updateTargets?.hidden.some(Boolean);
+      if (!directional && !changingValues) {
         draw();
         return;
       }
       const start = performance.now();
-      const duration = Math.max(arrows ? arrowDuration : 0, changed ? valueDuration : 0);
+      const arrowTime = directional ? arrowDuration : updateArrowDuration;
+      const hiddenDelay = updateArrowDuration / 2;
+      const scoreDelay = updateArrowDuration;
+      const duration = directional ? arrowTime : (updateTargets.score ? scoreDelay : hiddenDelay) + valueDuration;
 
       function animateFrame(now) {
         const elapsed = Math.max(0, now - start);
@@ -3090,16 +3112,22 @@ window.a06Views = Object.create(null);
           draw();
           return;
         }
-        const ratio = Math.min(1, elapsed / valueDuration);
-        const eased = 1 - (1 - ratio) ** 2;
-        draw({
-          hidden: prediction.hidden.map((value, index) => interpolate(previous.hidden[index], value, eased)),
-          probability: interpolate(previous.probability, prediction.probability, eased),
-        }, {
-          arrowProgress: arrows ? Math.min(1, elapsed / arrowDuration) : 1,
-          hiddenPulses: changedHidden.map(value => value ? 1 - eased : 0),
-          scorePulse: changedScore ? 1 - eased : 0,
-        });
+        const arrowProgress = Math.min(1, elapsed / arrowTime);
+        if (directional) {
+          draw(prediction, { arrowProgress });
+        } else {
+          const hiddenRatio = Math.max(0, Math.min(1, (elapsed - hiddenDelay) / valueDuration));
+          const scoreRatio = Math.max(0, Math.min(1, (elapsed - scoreDelay) / valueDuration));
+          draw({
+            hidden: prediction.hidden.map((value, index) => updateTargets.hidden[index]
+              ? interpolate(previous.hidden[index], value, hiddenRatio) : value),
+            probability: updateTargets.score ? interpolate(previous.probability, prediction.probability, scoreRatio) : prediction.probability,
+          }, {
+            arrowProgress,
+            hiddenPulses: updateTargets.hidden.map(changed => changed && elapsed >= hiddenDelay ? 1 - hiddenRatio : 0),
+            scorePulse: updateTargets.score && elapsed >= scoreDelay ? 1 - scoreRatio : 0,
+          });
+        }
         visualFrame = requestAnimationFrame(animateFrame);
       }
       animateFrame(start);
@@ -3112,7 +3140,6 @@ window.a06Views = Object.create(null);
         if (index === phase) step.setAttribute('aria-current', 'step');
         else step.removeAttribute('aria-current');
       });
-      scoreOutput.textContent = percentage(prediction.probability);
       weightOutput.textContent = model.hiddenWeights[0][0].toFixed(3);
       lossOutput.textContent = lastLoss.toFixed(3);
       roundOutput.textContent = `${round} / ${totalRounds}`;
