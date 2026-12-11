@@ -301,13 +301,13 @@ button[aria-disabled="true"] { cursor: default; }
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
-.planning-settings input[type="range"] {
-  grid-column: 1 / -1;
+:is(.planning-settings, .simulation-speed) input[type="range"] {
   min-height: 44px;
   margin: 0;
   touch-action: none;
 }
-.planning-settings input[data-touch-focus]:focus { outline: none; }
+:is(.planning-settings, .simulation-speed) input[data-touch-focus]:focus { outline: none; }
+.planning-settings input[type="range"] { grid-column: 1 / -1; }
 .planning-controls .module-metrics { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .28rem; }
 .planning-controls .module-metrics > div { padding: .2rem .26rem; }
 .planning-controls .module-metrics dt { font-size: .7rem; line-height: 1.2; }
@@ -414,7 +414,7 @@ button[aria-disabled="true"] { cursor: default; }
   align-items: center;
   gap: .34rem;
 }
-.simulation-speed input { min-width: 0; margin: 0; }
+.simulation-speed input { min-width: 0; }
 .simulation-speed output { font-size: .75rem; font-variant-numeric: tabular-nums; }
 .simulation-settings .segment-set { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: .24rem; }
 .simulation-settings .segment-set button { padding: .25rem .12rem; font-size: .74rem; line-height: 1.22; text-wrap: balance; }
@@ -2904,7 +2904,7 @@ window.a06Views = Object.create(null);
     },
   };
 
-  function bindPlanningRange(input) {
+  function bindRangeTouch(input) {
     let pointer;
     let startingValue;
 
@@ -3133,8 +3133,8 @@ window.a06Views = Object.create(null);
 
       speed.addEventListener('input', update);
       brake.addEventListener('input', update);
-      bindPlanningRange(speed);
-      bindPlanningRange(brake);
+      bindRangeTouch(speed);
+      bindRangeTouch(brake);
       root.querySelector('[data-planning-replay]').addEventListener('click', () => replay());
       update();
       return {
@@ -3249,7 +3249,7 @@ window.a06Views = Object.create(null);
             <h2 class="module-label">自定义参数</h2>
             <div class="simulation-speed">
               <label class="module-label" for="simulation-cruise">起始车速</label>
-              <input id="simulation-cruise" data-cruise type="range" min="20" max="65" value="50">
+              <input id="simulation-cruise" data-cruise type="range" min="20" max="65" step="1" value="50">
               <output data-cruise-label for="simulation-cruise"></output>
             </div>
             <p class="module-label">行人行为</p>
@@ -3394,6 +3394,7 @@ window.a06Views = Object.create(null);
         }),
       ]));
       speed.addEventListener('input', changeOptions);
+      bindRangeTouch(speed);
       const shellObserver = shell ? new MutationObserver(syncFrames) : null;
       shellObserver?.observe(shell, { attributes: true, attributeFilter: ['hidden'] });
       document.addEventListener('visibilitychange', syncFrames);
