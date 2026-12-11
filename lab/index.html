@@ -301,7 +301,12 @@ button[aria-disabled="true"] { cursor: default; }
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
-.planning-settings input { grid-column: 1 / -1; margin: 0; }
+.planning-settings input[type="range"] {
+  grid-column: 1 / -1;
+  min-height: 44px;
+  margin: 0;
+  touch-action: none;
+}
 .planning-controls .module-metrics { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .28rem; }
 .planning-controls .module-metrics > div { padding: .2rem .26rem; }
 .planning-controls .module-metrics dt { font-size: .7rem; line-height: 1.2; }
@@ -333,8 +338,14 @@ button[aria-disabled="true"] { cursor: default; }
   font-variant-numeric: tabular-nums;
   line-height: 1.35;
 }
-.planning-live strong { color: var(--ink); }
 .planning-live span { white-space: nowrap; }
+.planning-phase {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
 .planning-road-stage { height: clamp(86px, calc(var(--planning-height) - 225px), 145px); }
 .planning-chart { height: clamp(120px, calc(var(--planning-height) - 190px), 190px); }
 .planning-grid .module-note { font-size: .76rem; line-height: 1.4; }
@@ -2840,6 +2851,43 @@ window.a06Views = Object.create(null);
     },
   };
 
+  function bindSidewaysRangeDrag(input) {
+    let pointer;
+    let startingValue;
+
+    // With the page rotated by CSS, this horizontal range runs along physical screen Y.
+    function selectAt(clientY) {
+      const bounds = input.getBoundingClientRect();
+      const reversed = document.body.classList.contains('reverse-landscape');
+      const offset = reversed ? bounds.bottom - clientY : clientY - bounds.top;
+      const fraction = Math.min(1, Math.max(0, offset / bounds.height));
+      const minimum = Number(input.min);
+      const step = Number(input.step);
+      const value = minimum + step * Math.round(fraction * (Number(input.max) - minimum) / step);
+      if (value === input.valueAsNumber) return;
+      input.valueAsNumber = value;
+      input.dispatchEvent(new Event('input', { bubbles: true }));
+    }
+
+    input.addEventListener('pointerdown', event => {
+      if (event.pointerType !== 'touch' || !event.isPrimary || !document.body.classList.contains('sideways-layout')) return;
+      event.preventDefault();
+      input.focus({ preventScroll: true });
+      input.setPointerCapture(event.pointerId);
+      pointer = event.pointerId;
+      startingValue = input.valueAsNumber;
+      selectAt(event.clientY);
+    });
+    input.addEventListener('pointermove', event => {
+      if (event.pointerId === pointer) selectAt(event.clientY);
+    });
+    input.addEventListener('lostpointercapture', event => {
+      if (event.pointerId !== pointer) return;
+      pointer = undefined;
+      if (startingValue !== input.valueAsNumber) input.dispatchEvent(new Event('change', { bubbles: true }));
+    });
+  }
+
   window.labModules.planning = {
     render(root) {
       root.innerHTML = `
@@ -2862,17 +2910,18 @@ window.a06Views = Object.create(null);
               <figcaption class="planning-road-heading">
                 <strong>实时道路</strong>
                 <button type="button" class="subtle" data-planning-replay>重播</button>
-                <p class="planning-live"><strong data-planning-phase></strong><span data-planning-live-speed></span><span data-planning-position></span></p>
+                <p class="planning-live"><span data-planning-live-speed></span><span data-planning-position></span></p>
               </figcaption>
               <div class="module-stage planning-road-stage">
-                <canvas data-planning-road role="img" aria-label="俯视道路。小车从左向右行驶，经过橙色反应段和蓝色制动段，在绿线处停车。"></canvas>
+                <canvas data-planning-road role="img" aria-label="俯视道路。小车驶过后留下轨迹。黄线是反应阶段，蓝线是减速阶段，两段首尾相接。"></canvas>
               </div>
+              <span class="planning-phase" role="status" data-planning-phase></span>
             </figure>
           </section>
           <section class="module-panel planning-analysis">
             <p class="module-label">速度随时间变化</p>
             <div class="module-stage planning-chart"><canvas data-planning-chart role="img" aria-label="停车过程中速度随时间变化的曲线"></canvas></div>
-            <p class="module-note">橙色是开始制动前的反应阶段，蓝色是制动阶段。规划决定何时、沿哪条路线减速，控制把目标变成实际的制动和转向。</p>
+            <p class="module-note">黄色是开始制动前的反应阶段，蓝色是制动阶段。规划决定何时、沿哪条路线减速，控制把目标变成实际的制动和转向。</p>
           </section>
           <p class="module-note module-wide">本例假设平直路面、0.8 秒后开始制动，随后以设定的减速度匀减速。实际停车距离也受路况、车辆和反应时间影响。</p>
         </div>`;
@@ -2925,17 +2974,33 @@ window.a06Views = Object.create(null);
       const roadView = canvasView(root.querySelector('[data-planning-road]'), (context, width, height) => {
         const roadTop = height * .17;
         const roadBottom = height * .67;
-        const x = meters => 16 + (width - 34) * meters / 120;
+        const trackY = roadTop + (roadBottom - roadTop) * .65;
+        const carLength = 23;
+        const x = meters => 14 + (width - 41) * meters / 120;
+        const start = x(0);
         const reactionEnd = x(plan.reaction);
         const stoppingPoint = x(plan.distance);
+        const rear = x(sample.position);
         context.fillStyle = palette.pavement;
         context.fillRect(0, roadTop, width, roadBottom - roadTop);
         line(context, 0, roadTop, width, roadTop, palette.line);
         line(context, 0, roadBottom, width, roadBottom, palette.line);
-        line(context, x(0), roadBottom - 4, reactionEnd, roadBottom - 4, palette.amber, 3);
-        line(context, reactionEnd, roadBottom - 4, stoppingPoint, roadBottom - 4, palette.blue, 3);
         line(context, stoppingPoint, roadTop + 2, stoppingPoint, roadBottom - 7, palette.green, 1.5);
-        vehicle(context, x(sample.position), (roadTop + roadBottom) / 2 - 2, 23, 12, sample.color);
+        if (rear > start) {
+          line(context, start, trackY, Math.min(rear, reactionEnd), trackY, palette.amber, 3);
+        }
+        if (rear > reactionEnd) {
+          line(context, reactionEnd, trackY, rear, trackY, palette.blue, 3);
+          const caption = '减速阶段';
+          const midpoint = (reactionEnd + rear) / 2;
+          const captionY = roadTop + 13;
+          context.font = '12px system-ui, sans-serif';
+          const halfWidth = context.measureText(caption).width / 2 + 5;
+          const captionX = Math.max(halfWidth, Math.min(width - halfWidth, midpoint));
+          line(context, captionX, captionY + 3, midpoint, trackY - 2, palette.blue);
+          label(context, caption, captionX, captionY, palette.blue, 'center');
+        }
+        vehicle(context, rear + carLength / 2, trackY, carLength, 12, sample.color);
         for (const meters of [0, 30, 60, 90, 120]) {
           line(context, x(meters), roadBottom, x(meters), roadBottom + 4, palette.line);
           label(context, meters === 120 ? '120 m' : String(meters),
@@ -3010,6 +3075,8 @@ window.a06Views = Object.create(null);
 
       speed.addEventListener('input', update);
       brake.addEventListener('input', update);
+      bindSidewaysRangeDrag(speed);
+      bindSidewaysRangeDrag(brake);
       root.querySelector('[data-planning-replay]').addEventListener('click', () => replay());
       update();
       return {
