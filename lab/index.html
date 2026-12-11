@@ -373,6 +373,17 @@ button[aria-disabled="true"] { cursor: default; }
 .a06-methods button strong, .a06-methods button small { display: block; }
 .a06-methods button small { margin-top: .18rem; font-size: .72rem; color: var(--a06-muted); font-weight: 500; }
 .a06-workspace, .a06-view, #a06-chapter-content { display: grid; min-width: 0; gap: var(--a06-gap); }
+.a06:has(.sup-lesson, .a06-cluster-lesson) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.a06:has(.sup-lesson, .a06-cluster-lesson) .a06-workspace { display: contents; }
+.a06:has(.sup-lesson, .a06-cluster-lesson) .a06-nav { grid-area: 1 / 1; }
+.a06:has(.sup-lesson, .a06-cluster-lesson) .a06-methods {
+  grid-area: 1 / 2;
+  position: sticky;
+  z-index: 1;
+  top: calc(49px + env(safe-area-inset-top));
+}
+.sideways-layout .a06:has(.sup-lesson, .a06-cluster-lesson) .a06-methods { top: 0; }
+.a06:has(.sup-lesson, .a06-cluster-lesson) :is(#a06-chapter-content, .a06-sources) { grid-column: 1 / -1; }
 .a06 h2, .a06 h3, .a06 h4 { margin: 0; line-height: 1.35; color: #f1faff; }
 .a06 h2, .a06 h3 { font-size: 1.10rem; }
 .a06 h4 { font-size: 1rem; }
@@ -483,6 +494,10 @@ button[aria-disabled="true"] { cursor: default; }
 .a06-terms dl { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: .35rem .65rem; font-size: .81rem; }
 .a06-terms dt { font-weight: 750; color: #eaf9f7; }
 .a06-terms dd { color: var(--a06-muted); }
+.a06-cluster-lesson, [data-cluster-pane="scatter"] { display: grid; gap: var(--a06-gap); min-width: 0; }
+.a06-cluster-tabs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .28rem; }
+.a06-cluster-tabs button { font-size: .84rem; }
+.a06-cluster-tabs button[aria-pressed="true"] { background: #173735; border-color: #70bba9; color: #d3fff0; }
 .cluster-layout { grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); align-items: start; }
 .cluster-stage canvas {
   max-height: clamp(140px, calc(var(--turned-height, 100dvh) - 190px), 252px);
@@ -517,17 +532,6 @@ button[aria-disabled="true"] { cursor: default; }
 .a06-deployment li { display: grid; align-content: start; gap: .15rem; padding: .48rem; border-left: 2px solid #5a9a8a; background: #0b1b24; border-radius: 0 6px 6px 0; font-size: .78rem; color: var(--a06-muted); }
 .a06-deployment li strong { color: #e8faf4; font-size: .85rem; }
 
-.a06:has(.sup-lesson) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-.a06:has(.sup-lesson) .a06-workspace { display: contents; }
-.a06:has(.sup-lesson) .a06-nav { grid-area: 1 / 1; }
-.a06:has(.sup-lesson) .a06-methods {
-  grid-area: 1 / 2;
-  position: sticky;
-  z-index: 1;
-  top: calc(49px + env(safe-area-inset-top));
-}
-.sideways-layout .a06:has(.sup-lesson) .a06-methods { top: 0; }
-.a06:has(.sup-lesson) #a06-chapter-content, .a06:has(.sup-lesson) .a06-sources { grid-column: 1 / -1; }
 .sup-lesson {
   --sup-truth: #8ff2c0;
   --sup-guess: #ffd17c;
@@ -883,6 +887,127 @@ span.sup-flow-thumb { background-image: var(--thumb-sheet, none); }
   .sup-fitting .sup-guess { transition: none; }
   [data-super-phase="test"][data-super-reveal="true"] .sup-truth { animation: none; }
 }
+
+.cluster-scenes {
+  --cluster-road-height: clamp(55px, calc(var(--turned-height, 100dvh) * .19), 90px);
+  display: grid;
+  gap: .28rem;
+}
+.a06-cluster-lesson:has(> [data-cluster-pane="scenes"]:not([hidden]) [data-cluster-scene-play]:not([hidden])) {
+  position: relative;
+}
+.a06-cluster-lesson:has(> [data-cluster-pane="scenes"]:not([hidden]) [data-cluster-scene-play]:not([hidden])) .a06-cluster-tabs {
+  padding-inline-end: 4.7rem;
+}
+.cluster-scene-grid {
+  display: grid;
+  grid-template-columns: repeat(var(--cluster-scene-count), minmax(0, 1fr));
+  gap: .32rem;
+}
+.cluster-scene-card {
+  display: grid;
+  min-width: 0;
+  gap: .26rem;
+  padding: .28rem .36rem;
+  border: 1px solid var(--a06-edge);
+  border-top: 2px solid var(--cluster-scene-color);
+  border-radius: 8px;
+  background: var(--a06-card);
+}
+.a06 .cluster-scene-card h3 {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: .2rem;
+  font-size: .84rem;
+  color: var(--cluster-scene-color);
+}
+.cluster-scene-card h3 small { color: var(--a06-muted); font-size: .67rem; font-weight: 550; }
+.cluster-scene-road {
+  position: relative;
+  height: var(--cluster-road-height);
+  margin: 0;
+  overflow: hidden;
+  border-radius: 5px;
+  background: #162b3c;
+}
+.cluster-scene-road canvas {
+  display: block;
+  width: min(100%, calc(var(--cluster-road-height) * 3.4));
+  height: 100%;
+  margin-inline: auto;
+  object-fit: cover;
+}
+.cluster-scene-road figcaption {
+  position: absolute;
+  top: .12rem;
+  left: .18rem;
+  padding: .06rem .19rem;
+  color: #eaf6fc;
+  font-size: .62rem;
+  line-height: 1.15;
+  border-radius: 3px;
+  background: #102334;
+  white-space: nowrap;
+}
+.cluster-scene-record {
+  display: grid;
+  grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
+  gap: .16rem;
+}
+.cluster-scene-record > div { min-width: 0; padding: 0 .15rem; }
+.cluster-scene-record dt { font-size: .64rem; line-height: 1.15; color: var(--a06-muted); }
+.cluster-scene-record dd {
+  margin: 0;
+  color: #dcebf3;
+  font-size: .64rem;
+  line-height: 1.2;
+  white-space: nowrap;
+}
+.cluster-scene-record strong {
+  font-size: .88rem;
+  font-variant-numeric: tabular-nums;
+  color: var(--cluster-scene-color);
+}
+.cluster-scenes-footer { display: flex; justify-content: space-between; align-items: center; gap: .45rem; }
+.a06 .cluster-scenes-footer .a06-caption { font-size: .73rem; line-height: 1.35; }
+.cluster-scenes-footer button {
+  position: absolute;
+  inset-block-start: 0;
+  inset-inline-end: 0;
+  min-width: 4.45rem;
+  padding-inline: .35rem;
+  font-size: .74rem;
+}
+
+.cluster-rare-layout { grid-template-columns: minmax(0, 1.48fr) minmax(0, 1fr); }
+.cluster-rare-stage { gap: .28rem; }
+.cluster-rare-stage canvas {
+  max-height: clamp(110px, calc(var(--turned-height, 100dvh) - 209px), 224px);
+  object-fit: contain;
+  background: #0b1624;
+}
+.cluster-rare-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .18rem .68rem;
+  color: var(--a06-muted);
+  font-size: .74rem;
+  line-height: 1.28;
+}
+.cluster-rare-legend span { display: inline-flex; align-items: center; gap: .3rem; }
+.cluster-rare-legend i {
+  width: .82rem;
+  height: 2px;
+  border-radius: 2px;
+  background: #a5bed2;
+}
+.cluster-rare-legend [data-cluster-rare-key] i { background: #ffc882; }
+.cluster-rare-controls { grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: .27rem; padding: .39rem; }
+.cluster-rare-controls .a06-controls { grid-area: 1 / 2; }
+.cluster-rare-controls > p { grid-column: 1 / -1; font-size: .79rem; line-height: 1.28; }
+.a06 .cluster-rare-controls .a06-status { padding: .32rem .5rem; }
+.cluster-rare-controls [data-phase="revealed"] { color: #ffe0b8; }
 </style>
 </head>
 <body>
@@ -3429,6 +3554,34 @@ window.a06Views = Object.create(null);
     };
   }
 
+  function seededCenters(count) {
+    return initialCenterIndices[count].map(index => points[index]);
+  }
+
+  function representativeGroups(count) {
+    let result = clusterStep(seededCenters(count));
+    for (let round = 1; round < points.length; round += 1) {
+      const next = clusterStep(result.centers);
+      const stable = next.membership.every((group, index) => group === result.membership[index]);
+      result = next;
+      if (stable) break;
+    }
+    return result.centers.flatMap((center, group) => {
+      const members = points.filter((_, index) => result.membership[index] === group);
+      if (!members.length) return [];
+      const [speed, stop] = members.reduce((closest, point) =>
+        distanceSquared(point, center) < distanceSquared(closest, center) ? point : closest
+      );
+      return [{
+        ...groups[group],
+        count: members.length,
+        averageSpeed: center[0] * speedMax,
+        averageStopTime: center[1] * stopMax,
+        representative: { speed: speed * speedMax, stopTime: stop * stopMax },
+      }];
+    });
+  }
+
   function plotPoint([x, y]) {
     return [plot.left + x * plot.width, plot.top + (1 - y) * plot.height];
   }
@@ -3610,7 +3763,7 @@ window.a06Views = Object.create(null);
     context.restore();
   }
 
-  function renderClustering(root) {
+  function renderClusterScatter(root, onGroupChange) {
     root.innerHTML = `
       <div class="a06-grid cluster-layout">
         <figure class="a06-visual a06-panel cluster-stage">
@@ -3699,7 +3852,7 @@ window.a06Views = Object.create(null);
 
     function resetGrouping() {
       cancelPlayback();
-      centers = initialCenterIndices[groupCount].map(i => points[i]);
+      centers = seededCenters(groupCount);
       membership = null;
       previousCenters = null;
       changedIndices = [];
@@ -3807,6 +3960,7 @@ window.a06Views = Object.create(null);
       if (requested === groupCount) return;
       groupCount = requested;
       resetGrouping();
+      onGroupChange(groupCount);
     }));
 
     resetGrouping();
@@ -3827,7 +3981,440 @@ window.a06Views = Object.create(null);
     };
   }
 
+  function renderClustering(root) {
+    const views = [['scatter', '看分组'], ['scenes', '看场景'], ['rare', '找少见情况']];
+    root.innerHTML = `
+      <div class="a06-cluster-lesson">
+        <div class="a06-cluster-tabs" role="group" aria-label="无监督学习演示">
+          ${views.map(([key, title]) => `
+            <button type="button" class="subtle" data-cluster-view="${key}"
+              aria-controls="a06-cluster-${key}" aria-pressed="${key === 'scatter'}">${title}</button>
+          `).join('')}
+        </div>
+        ${views.map(([key]) => `
+          <div id="a06-cluster-${key}" data-cluster-pane="${key}" ${key === 'scatter' ? '' : 'hidden'}></div>
+        `).join('')}
+      </div>`;
+
+    const tabs = root.querySelector('.a06-cluster-tabs');
+    const panes = new Map(
+      [...root.querySelectorAll('[data-cluster-pane]')].map(pane => [pane.dataset.clusterPane, pane])
+    );
+    const controllers = new Map();
+    let count = 2;
+    let selected = 'scatter';
+    let visible = false;
+
+    controllers.set('scatter', renderClusterScatter(panes.get('scatter'), nextCount => {
+      count = nextCount;
+      controllers.get('scenes')?.dispose();
+      controllers.delete('scenes');
+      panes.get('scenes').replaceChildren();
+    }));
+
+    function select(event) {
+      const button = event.target.closest('[data-cluster-view]');
+      const next = button?.dataset.clusterView;
+      if (!next || next === selected) return;
+      controllers.get(selected).setVisible(false);
+      panes.get(selected).hidden = true;
+      selected = next;
+      const pane = panes.get(selected);
+      pane.hidden = false;
+      if (!controllers.has(selected)) {
+        const mount = window.a06ClusterViews[selected];
+        controllers.set(selected, selected === 'scenes'
+          ? mount(pane, { groups: representativeGroups(count) })
+          : mount(pane));
+      }
+      for (const tab of tabs.querySelectorAll('[data-cluster-view]')) {
+        tab.setAttribute('aria-pressed', String(tab.dataset.clusterView === selected));
+      }
+      controllers.get(selected).setVisible(visible);
+    }
+
+    tabs.addEventListener('click', select);
+    return {
+      setVisible(next) {
+        visible = next;
+        controllers.get(selected).setVisible(visible);
+      },
+      dispose() {
+        tabs.removeEventListener('click', select);
+        for (const controller of controllers.values()) controller.dispose();
+      },
+    };
+  }
+
   (window.a06Views ??= {}).clustering = renderClustering;
+})();
+
+(() => {
+  'use strict';
+
+  const approachDistance = 24;
+  const passDuration = 2.4;
+  const playbackRate = 2;
+  const stopLine = .56;
+  const readyPosition = .1;
+  const exitPosition = .91;
+  const number = new Intl.NumberFormat('zh-CN', { maximumFractionDigits: 1 });
+
+  function readScene(record, elapsed) {
+    if (elapsed < record.approachTime) {
+      const progress = elapsed / record.approachTime;
+      return { position: readyPosition + (stopLine - readyPosition) * progress, braking: false, label: '接近路口' };
+    }
+    const afterApproach = elapsed - record.approachTime;
+    if (afterApproach < record.stopTime) {
+      return {
+        position: stopLine,
+        braking: true,
+        label: `停车中 · ${Math.ceil(record.stopTime - afterApproach)} 秒`,
+      };
+    }
+    const afterStop = afterApproach - record.stopTime;
+    return {
+      position: stopLine + (exitPosition - stopLine) * Math.min(1, afterStop / passDuration),
+      braking: false,
+      label: afterStop < passDuration ? '通过路口' : '本段结束',
+    };
+  }
+
+  function renderScenes(root, { groups }) {
+    const motionPreference = window.matchMedia('(prefers-reduced-motion: reduce)');
+    const records = groups.map(({ representative }) => ({
+      ...representative,
+      approachTime: approachDistance / (representative.speed / 3.6),
+    }));
+    const duration = Math.max(...records.map(record => record.approachTime + record.stopTime)) + passDuration + 2;
+
+    root.innerHTML = `
+      <section class="cluster-scenes" aria-label="各组代表记录回放">
+        <div class="cluster-scene-grid" style="--cluster-scene-count: ${groups.length}">
+          ${groups.map(({ name, color, count }, index) => `
+            <article class="cluster-scene-card" data-cluster-scene="${name}" style="--cluster-scene-color: ${color}">
+              <h3><span>${name} 组</span><small>${count} 条记录</small></h3>
+              <figure class="cluster-scene-road">
+                <canvas width="480" height="240" role="img" aria-label="${name} 组代表记录的俯视小车示意"></canvas>
+                <figcaption data-cluster-scene-state></figcaption>
+              </figure>
+              <dl class="cluster-scene-record">
+                <div><dt>接近均速</dt><dd><strong>${number.format(records[index].speed)}</strong> 公里/时</dd></div>
+                <div><dt>停车时长</dt><dd><strong>${number.format(records[index].stopTime)}</strong> 秒</dd></div>
+              </dl>
+            </article>`).join('')}
+        </div>
+        <div class="cluster-scenes-footer">
+          <p class="a06-caption" data-cluster-scene-caption></p>
+          <button type="button" class="subtle" data-cluster-scene-play>暂停回放</button>
+        </div>
+      </section>`;
+
+    const elements = [...root.querySelectorAll('[data-cluster-scene]')].map(card => ({
+      canvas: card.querySelector('canvas'),
+      state: card.querySelector('[data-cluster-scene-state]'),
+      position: undefined,
+      braking: undefined,
+    }));
+    const playControl = root.querySelector('[data-cluster-scene-play]');
+    const caption = root.querySelector('[data-cluster-scene-caption]');
+    let frame = 0;
+    let lastTimestamp;
+    let elapsed = 0;
+    let visible = false;
+    let playing = true;
+
+    function paint() {
+      const reduceMotion = motionPreference.matches;
+      records.forEach((record, index) => {
+        const view = elements[index];
+        const scene = reduceMotion ? { position: stopLine, braking: record.stopTime > 0, label: '代表记录' }
+          : readScene(record, elapsed);
+        if (scene.position !== view.position || scene.braking !== view.braking) {
+          window.drawLearningRoad(view.canvas, { car: scene.position, braking: scene.braking });
+          view.position = scene.position;
+          view.braking = scene.braking;
+        }
+        if (view.state.textContent !== scene.label) view.state.textContent = scene.label;
+      });
+    }
+
+    function tick(now) {
+      if (lastTimestamp !== undefined) {
+        const seconds = Math.min(now - lastTimestamp, 80) * playbackRate / 1000;
+        elapsed = (elapsed + seconds) % duration;
+      }
+      lastTimestamp = now;
+      paint();
+      frame = requestAnimationFrame(tick);
+    }
+
+    function syncPlayback() {
+      cancelAnimationFrame(frame);
+      frame = 0;
+      lastTimestamp = undefined;
+      if (visible && playing && !motionPreference.matches) frame = requestAnimationFrame(tick);
+    }
+
+    function syncMotionPreference() {
+      playControl.hidden = motionPreference.matches;
+      caption.textContent = motionPreference.matches ? '每组取一条最接近组中心的模拟记录。'
+        : '每组取一条最接近组中心的模拟记录。小车以 2 倍速同步回放。';
+      paint();
+      syncPlayback();
+    }
+
+    function togglePlayback() {
+      playing = !playing;
+      playControl.textContent = playing ? '暂停回放' : '继续回放';
+      syncPlayback();
+    }
+
+    playControl.addEventListener('click', togglePlayback);
+    motionPreference.addEventListener('change', syncMotionPreference);
+    syncMotionPreference();
+    return {
+      setVisible(next) {
+        if (visible === next) return;
+        visible = next;
+        syncPlayback();
+      },
+      dispose() {
+        visible = false;
+        syncPlayback();
+        playControl.removeEventListener('click', togglePlayback);
+        motionPreference.removeEventListener('change', syncMotionPreference);
+      },
+    };
+  }
+
+  (window.a06ClusterViews ??= {}).scenes = renderScenes;
+})();
+
+(() => {
+  'use strict';
+
+  // Seven simulated speed records sampled once per second.
+  const records = [
+    [46, 44, 41, 39, 37, 35, 32, 31, 29],
+    [45, 43, 41, 38, 35, 33, 31, 30, 27],
+    [49, 46, 44, 43, 40, 36, 34, 32, 30],
+    [43, 42, 40, 38, 37, 34, 31, 29, 28],
+    [47, 46, 42, 41, 39, 37, 35, 34, 31],
+    [46, 45, 42, 39, 36, 34, 32, 31, 30],
+    [47, 45, 42, 39, 12, 11, 15, 23, 26],
+  ];
+  const seconds = records[0].length - 1;
+  const speedMax = 50;
+  const plot = { left: 32, top: 26, width: 310, height: 118 };
+  const compareDuration = 900;
+  const highlightDuration = 1300;
+  const animationDuration = compareDuration + highlightDuration;
+  const warm = '#ffc882';
+
+  function findRareTrace(traces) {
+    const scores = traces.map(trace => {
+      const differences = traces.filter(other => other !== trace)
+        .map(other => Math.sqrt(trace.reduce((sum, speed, i) => sum + (speed - other[i]) ** 2, 0) / trace.length))
+        .sort((a, b) => a - b);
+      return (differences[0] + differences[1]) / 2;
+    });
+    return scores.indexOf(Math.max(...scores));
+  }
+
+  const rareIndex = findRareTrace(records);
+  const rareTrace = records[rareIndex];
+  const dropFrom = rareTrace.slice(1).reduce((greatest, speed, index) =>
+    rareTrace[index] - speed > rareTrace[greatest] - rareTrace[greatest + 1] ? index : greatest, 0);
+
+  function plotPoint(time, speed) {
+    return [plot.left + time / seconds * plot.width, plot.top + (1 - speed / speedMax) * plot.height];
+  }
+
+  function drawGrid(context) {
+    context.fillStyle = '#0b1624';
+    context.fillRect(0, 0, 360, 180);
+    context.font = '11px system-ui, sans-serif';
+    context.textBaseline = 'middle';
+    context.fillStyle = '#bdcddd';
+    context.strokeStyle = '#263c50';
+    context.lineWidth = 1;
+    context.textAlign = 'right';
+    for (let speed = 0; speed <= speedMax; speed += 10) {
+      const [, y] = plotPoint(0, speed);
+      context.beginPath();
+      context.moveTo(plot.left, y);
+      context.lineTo(plot.left + plot.width, y);
+      context.stroke();
+      context.fillText(speed, plot.left - 7, y);
+    }
+    context.textAlign = 'center';
+    for (let time = 0; time <= seconds; time += 2) {
+      const [x] = plotPoint(time, 0);
+      context.beginPath();
+      context.moveTo(x, plot.top);
+      context.lineTo(x, plot.top + plot.height);
+      context.stroke();
+      context.fillText(time, x, plot.top + plot.height + 12);
+    }
+    context.font = '600 11px system-ui, sans-serif';
+    context.textAlign = 'left';
+    context.fillText('速度（公里/小时）', 10, 12);
+    context.textAlign = 'right';
+    context.fillText('时间（秒）', plot.left + plot.width, 171);
+  }
+
+  function drawTrace(context, trace, progress = 1) {
+    const lastTime = progress * seconds;
+    const lastPoint = Math.floor(lastTime);
+    context.beginPath();
+    context.moveTo(...plotPoint(0, trace[0]));
+    for (let time = 1; time <= lastPoint; time += 1) context.lineTo(...plotPoint(time, trace[time]));
+    if (lastPoint < seconds) {
+      const speed = trace[lastPoint] + (trace[lastPoint + 1] - trace[lastPoint]) * (lastTime - lastPoint);
+      context.lineTo(...plotPoint(lastTime, speed));
+    }
+    context.stroke();
+  }
+
+  function renderRare(root) {
+    root.innerHTML = `
+      <div class="a06-grid cluster-rare-layout">
+        <figure class="a06-visual a06-panel cluster-rare-stage">
+          <canvas width="720" height="360" role="img" data-cluster-rare-canvas
+            aria-label="七条模拟行驶速度曲线，横轴为时间，纵轴为速度"
+            aria-describedby="cluster-rare-status"></canvas>
+          <figcaption class="cluster-rare-legend">
+            <span><i aria-hidden="true"></i>模拟速度记录</span>
+            <span data-cluster-rare-key hidden><i aria-hidden="true"></i>差异最大的记录</span>
+          </figcaption>
+        </figure>
+        <div class="a06-side a06-panel cluster-rare-controls">
+          <h3>哪条最少见？</h3>
+          <p>每条模拟曲线都和最相似的两条比较，找出差异最大的记录。</p>
+          <p class="a06-status" id="cluster-rare-status" data-cluster-rare-state role="status"></p>
+          <div class="a06-controls"><button class="subtle" type="button" data-cluster-rare-play></button></div>
+        </div>
+      </div>
+    `;
+
+    const canvas = root.querySelector('[data-cluster-rare-canvas]');
+    const context = canvas.getContext('2d');
+    const status = root.querySelector('[data-cluster-rare-state]');
+    const key = root.querySelector('[data-cluster-rare-key]');
+    const button = root.querySelector('[data-cluster-rare-play]');
+    const reduced = matchMedia('(prefers-reduced-motion: reduce)');
+    let visible = false;
+    let playing = true;
+    let elapsed = 0;
+    let frame = 0;
+    let previousTime;
+
+    function draw(progress) {
+      if (!context) return;
+      context.setTransform(2, 0, 0, 2, 0, 0);
+      drawGrid(context);
+      if (progress * seconds >= dropFrom + 1) {
+        const [from, top] = plotPoint(dropFrom, rareTrace[dropFrom]);
+        const [to, bottom] = plotPoint(dropFrom + 1, rareTrace[dropFrom + 1]);
+        context.fillStyle = '#ffc88220';
+        context.fillRect(from - 4, top - 4, to - from + 8, bottom - top + 8);
+      }
+      context.lineJoin = 'round';
+      context.lineCap = 'round';
+      context.strokeStyle = '#9dbbd178';
+      context.lineWidth = 1.2;
+      records.forEach(trace => drawTrace(context, trace));
+      if (progress <= 0) return;
+      context.strokeStyle = warm;
+      context.lineWidth = 2.5;
+      drawTrace(context, rareTrace, progress);
+      if (progress * seconds < dropFrom + 1) return;
+      context.fillStyle = warm;
+      for (const time of [dropFrom, dropFrom + 1]) {
+        context.beginPath();
+        context.arc(...plotPoint(time, rareTrace[time]), 3, 0, Math.PI * 2);
+        context.fill();
+      }
+    }
+
+    function paint() {
+      const progress = Math.max(0, (elapsed - compareDuration) / highlightDuration);
+      const phase = progress === 1 ? 'revealed' : progress > 0 ? 'highlighting' : 'comparing';
+      if (status.dataset.phase !== phase) {
+        status.dataset.phase = phase;
+        status.textContent = {
+          comparing: '正在比较这些速度记录。',
+          highlighting: '这条曲线与最相似的两条相比，差异最大。',
+          revealed: `第 ${rareIndex + 1} 条差异最大，第 ${dropFrom}–${dropFrom + 1} 秒从 ${rareTrace[dropFrom]} 降到 ${rareTrace[dropFrom + 1]} 公里/小时。这段值得回放查看。`,
+        }[phase];
+        key.hidden = phase === 'comparing';
+      }
+      const action = progress === 1 ? '重播' : playing ? '暂停' : '继续';
+      if (button.textContent !== action) button.textContent = action;
+      draw(progress);
+    }
+
+    function stop() {
+      cancelAnimationFrame(frame);
+      frame = 0;
+      previousTime = undefined;
+    }
+
+    function tick(now) {
+      frame = 0;
+      if (previousTime !== undefined) elapsed = Math.min(animationDuration, elapsed + now - previousTime);
+      previousTime = now;
+      paint();
+      schedule();
+    }
+
+    function schedule() {
+      if (!visible || !playing || frame || elapsed >= animationDuration) return;
+      frame = requestAnimationFrame(tick);
+    }
+
+    button.addEventListener('click', () => {
+      if (reduced.matches) return;
+      if (elapsed >= animationDuration) {
+        elapsed = 0;
+        playing = true;
+      } else {
+        playing = !playing;
+      }
+      stop();
+      paint();
+      schedule();
+    });
+
+    function updateMotion() {
+      if (reduced.matches) {
+        stop();
+        elapsed = animationDuration;
+      }
+      button.hidden = reduced.matches;
+      paint();
+    }
+
+    reduced.addEventListener('change', updateMotion);
+    updateMotion();
+    return {
+      setVisible(shown) {
+        if (shown === visible) return;
+        visible = shown;
+        if (shown) schedule();
+        else stop();
+      },
+      dispose() {
+        stop();
+        visible = false;
+        reduced.removeEventListener('change', updateMotion);
+      },
+    };
+  }
+
+  (window.a06ClusterViews ??= {}).rare = renderRare;
 })();
 
 (() => {
