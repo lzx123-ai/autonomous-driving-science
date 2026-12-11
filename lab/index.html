@@ -2630,10 +2630,6 @@ window.a06Views = Object.create(null);
     { features: [.87, .83], label: 1 },
   ];
   const roadExample = samples[4];
-  const testExamples = [
-    { features: [.71, .61], label: 1 },
-    { features: [.31, .24], label: 0 },
-  ];
   const totalRounds = 10;
   const learningRate = 1.2;
   const stages = ['读入样本', '给出预测', '计算损失', '反向传播', '更新参数'];
@@ -2783,10 +2779,7 @@ window.a06Views = Object.create(null);
             <p>跟着一个带答案的例子，看模型怎样计算、对照答案，再调整内部数值。</p>
           </div>
           <div class="a06-controls">
-            <button type="button" class="primary" data-a06-net-start>开始学习</button>
-            <button type="button" class="subtle" data-a06-net-step>下一步</button>
-            <button type="button" class="subtle" data-a06-net-reset>重置</button>
-            <button type="button" class="subtle" data-a06-net-test>试个新样例</button>
+            <button type="button" class="primary" data-a06-net-start>暂停</button>
           </div>
           <ol class="a06-net-steps" aria-label="一次训练的步骤">
             ${stages.map((label, index) => `<li data-a06-net-stage="${index}">${label}</li>`).join('')}
@@ -2821,9 +2814,6 @@ window.a06Views = Object.create(null);
     const canvas = root.querySelector('canvas');
     const steps = [...root.querySelectorAll('[data-a06-net-stage]')];
     const startButton = root.querySelector('[data-a06-net-start]');
-    const stepButton = root.querySelector('[data-a06-net-step]');
-    const resetButton = root.querySelector('[data-a06-net-reset]');
-    const testButton = root.querySelector('[data-a06-net-test]');
     const scoreOutput = root.querySelector('[data-a06-net-prediction]');
     const weightOutput = root.querySelector('[data-a06-net-weight]');
     const lossOutput = root.querySelector('[data-a06-net-loss]');
@@ -2842,18 +2832,11 @@ window.a06Views = Object.create(null);
     let round = 0;
     let lastLoss = initialLoss;
     let lastWeight = model.hiddenWeights[0][0];
-    let testExample;
-    let testIndex = 0;
-    let running = false;
+    let visible = false;
+    let playing = true;
     let timer;
 
     function describe(prediction) {
-      if (testExample) {
-        const label = testExample.label ? '行人' : '非行人';
-        const result = prediction.probability >= .5 ? '行人' : '非行人';
-        return ['用新样例检验', `当前模型判成「${result}」，教学答案是「${label}」。本次只做预测，没有更新权重。`];
-      }
-
       const text = [
         '给模型看 6 个带标签的教学样本。图里挑了其中一个，它的人工标签是「行人」。',
         `模型用当前权重处理两项特征，给这个样本打出 ${percentage(prediction.probability)} 的行人得分。这一步叫前向传播。`,
@@ -2862,18 +2845,17 @@ window.a06Views = Object.create(null);
         `优化器使用梯度更新模型。图中高亮的权重从 ${lastWeight.toFixed(3)} 调到 ${model.hiddenWeights[0][0].toFixed(3)}，接着重新预测。`,
       ];
       if (phase === 4 && round === totalRounds) {
-        return ['完成一次教学训练', `训练集平均损失从 ${initialLoss.toFixed(3)} 降到 ${lastLoss.toFixed(3)}。试个新样例，检查模型遇到新输入时的判断。`];
+        return ['完成一次教学训练', `训练集平均损失从 ${initialLoss.toFixed(3)} 降到 ${lastLoss.toFixed(3)}。模型对这组训练样本的判断更接近标签了。`];
       }
       return [stages[phase], text[phase]];
     }
 
     function render() {
-      const { features } = testExample || roadExample;
+      const { features } = roadExample;
       const prediction = predict(model, features);
-      const done = round === totalRounds;
       const [title, explanation] = describe(prediction);
       steps.forEach((step, index) => {
-        if (!testExample && index === phase) step.setAttribute('aria-current', 'step');
+        if (index === phase) step.setAttribute('aria-current', 'step');
         else step.removeAttribute('aria-current');
       });
       scoreOutput.textContent = percentage(prediction.probability);
@@ -2882,31 +2864,25 @@ window.a06Views = Object.create(null);
       roundOutput.textContent = `${round} / ${totalRounds}`;
       phaseOutput.textContent = title;
       explanationOutput.textContent = explanation;
-      startButton.textContent = running ? '暂停' : done ? '再学一遍' : round || phase ? '继续学习' : '开始学习';
-      stepButton.disabled = running || done;
-      testButton.disabled = running;
-      drawNetwork(canvas, model, features, prediction, testExample ? 1 : phase);
+      startButton.textContent = round === totalRounds ? '再学一遍' : playing ? '暂停' : '继续学习';
+      drawNetwork(canvas, model, features, prediction, phase);
     }
 
-    function stop() {
+    function schedule() {
       clearTimeout(timer);
-      running = false;
+      if (visible && playing && round < totalRounds) timer = setTimeout(advance, 1000);
     }
 
     function reset() {
-      stop();
       model = createModel();
       gradient = undefined;
       phase = 0;
       round = 0;
       lastLoss = initialLoss;
       lastWeight = model.hiddenWeights[0][0];
-      testExample = undefined;
-      testIndex = 0;
     }
 
     function advance() {
-      testExample = undefined;
       phase = (phase + 1) % stages.length;
       if (phase === 3) gradient = batchGradient(model);
       if (phase === 4) {
@@ -2914,40 +2890,37 @@ window.a06Views = Object.create(null);
         applyGradient(model, gradient);
         lastLoss = meanLoss(model);
         round += 1;
-        if (round === totalRounds) stop();
       }
       render();
+      schedule();
     }
 
-    function play() {
-      advance();
-      if (running) timer = setTimeout(play, round === 0 ? 1000 : 250);
-    }
-
-    startButton.addEventListener('click', () => {
-      if (running) {
-        stop();
-        render();
-        return;
+    function toggle() {
+      if (round === totalRounds) {
+        reset();
+        playing = true;
+      } else {
+        playing = !playing;
       }
-      if (round === totalRounds) reset();
-      running = true;
-      testExample = undefined;
       render();
-      timer = setTimeout(play, round === 0 ? 700 : 250);
-    });
-    stepButton.addEventListener('click', advance);
-    resetButton.addEventListener('click', () => {
-      reset();
-      render();
-    });
-    testButton.addEventListener('click', () => {
-      testExample = testExamples[testIndex];
-      testIndex = (testIndex + 1) % testExamples.length;
-      render();
-    });
+      schedule();
+    }
+
+    function setVisible(nextVisible) {
+      if (visible === nextVisible) return;
+      visible = nextVisible;
+      schedule();
+    }
+
+    startButton.addEventListener('click', toggle);
     render();
-    return stop;
+    return {
+      setVisible,
+      dispose() {
+        setVisible(false);
+        startButton.removeEventListener('click', toggle);
+      },
+    };
   }
 
   window.a06Views = window.a06Views || {};
@@ -2975,6 +2948,7 @@ window.a06Views = Object.create(null);
   ];
   const neutral = '#a5b8d0';
   const plot = { left: 30, top: 26, width: 309, height: 136 };
+  const roundPause = 850;
 
   function distanceSquared(point, center) {
     return (point[0] - center[0]) ** 2 + (point[1] - center[1]) ** 2;
@@ -3121,6 +3095,8 @@ window.a06Views = Object.create(null);
     const groupButtons = [...root.querySelectorAll('[data-cluster-k]')];
     const motionPreference = window.matchMedia('(prefers-reduced-motion: reduce)');
     let groupCount = 3;
+    let isVisible = false;
+    let started = false;
     let centers, membership, round, stable, playing, frame, timer;
 
     function draw(visibleCenters) {
@@ -3140,10 +3116,14 @@ window.a06Views = Object.create(null);
       });
     }
 
-    function reset() {
+    function cancelPlayback() {
       clearTimeout(timer);
       cancelAnimationFrame(frame);
       frame = 0;
+    }
+
+    function reset() {
+      cancelPlayback();
       centers = initialCenterIndices[groupCount].map(i => points[i]);
       membership = null;
       round = 0;
@@ -3180,7 +3160,7 @@ window.a06Views = Object.create(null);
         frame = 0;
         draw(centers);
         if (stable) playing = false;
-        if (playing) timer = setTimeout(advance, 850);
+        if (playing && isVisible) timer = setTimeout(advance, roundPause);
         updateControls();
       };
       if (stable || motionPreference.matches) {
@@ -3227,9 +3207,23 @@ window.a06Views = Object.create(null);
     }));
 
     reset();
-    return () => {
-      clearTimeout(timer);
-      cancelAnimationFrame(frame);
+    return {
+      setVisible(visible) {
+        if (isVisible === visible) return;
+        isVisible = visible;
+        if (!visible) {
+          cancelPlayback();
+          draw(membership ? centers : undefined);
+          updateControls();
+        } else if (!started) {
+          started = true;
+          playing = true;
+          advance();
+        } else if (playing) {
+          timer = setTimeout(advance, roundPause);
+        }
+      },
+      dispose: cancelPlayback,
     };
   }
 
@@ -3770,14 +3764,17 @@ window.a06Views = Object.create(null);
     const content = module.querySelector('#a06-chapter-content');
     let chapter = 'network';
     let method = 'supervised';
-    let dispose;
+    let currentView;
+    let visible = false;
 
     function render() {
-      dispose?.();
+      currentView?.dispose?.();
       methodsNav.hidden = chapter !== 'methods';
       const view = chapter === 'methods' ? method : chapter;
       const views = { ...window.a06Views, supervised: renderSupervised, application: renderApplication };
-      dispose = views[view](content, assets);
+      const mounted = views[view](content, assets);
+      currentView = typeof mounted === 'function' ? { dispose: mounted } : mounted;
+      currentView?.setVisible?.(visible);
     }
 
     function updateSelection(buttons, selected, key) {
@@ -3801,7 +3798,16 @@ window.a06Views = Object.create(null);
       module.scrollIntoView({ block: 'start', inline: 'nearest' });
     });
     render();
-    return () => dispose?.();
+    return {
+      setVisible(nextVisible) {
+        if (visible === nextVisible) return;
+        visible = nextVisible;
+        currentView?.setVisible?.(visible);
+      },
+      dispose() {
+        currentView?.dispose?.();
+      },
+    };
   }
 
   window.labModules.learning = { render: renderLearning };
@@ -4061,7 +4067,7 @@ window.a06Views = Object.create(null);
 
   let currentView = landing;
   let activeModule = null;
-  let disposeModule;
+  let mountedModule;
   let wantsMotion = !reduceMotion.matches;
   let swipeStart = null;
   let manualLandscape = false;
@@ -4100,6 +4106,10 @@ window.a06Views = Object.create(null);
     if (!lab.hidden) requestAnimationFrame(simulation.resize);
   }
 
+  function updateModuleVisibility() {
+    mountedModule?.setVisible?.(!moduleView.hidden && !document.hidden);
+  }
+
   function updateRotation(moveFocus) {
     const wasOpen = !rotationPrompt.hidden;
     const wideLayout = orientation.matches || window.innerWidth > window.innerHeight;
@@ -4133,6 +4143,7 @@ window.a06Views = Object.create(null);
       (currentView === lab ? labTitle : moduleTitle).focus({ preventScroll: true });
     }
     updatePlayback();
+    updateModuleVisibility();
   }
 
   function scheduleRotationCheck() {
@@ -4156,8 +4167,8 @@ window.a06Views = Object.create(null);
     const requested = window.location.hash || path.landing;
     const module = modules.get(requested) ?? null;
     if (module !== activeModule) {
-      disposeModule?.();
-      disposeModule = undefined;
+      mountedModule?.dispose?.();
+      mountedModule = undefined;
       moduleContent.replaceChildren();
     }
     if (module) {
@@ -4186,9 +4197,12 @@ window.a06Views = Object.create(null);
     updateRotation(false);
     if (needsRender) {
       const screen = window.labModules[module.slug];
-      if (screen) disposeModule = screen.render(moduleContent);
-      else moduleContent.textContent = '这个模块正在制作中。';
+      if (screen) {
+        const mounted = screen.render(moduleContent);
+        mountedModule = typeof mounted === 'function' ? { dispose: mounted } : mounted;
+      } else moduleContent.textContent = '这个模块正在制作中。';
       moduleScroll.scrollTop = 0;
+      updateModuleVisibility();
     }
     if (moveFocus && rotationPrompt.hidden) heading.focus({ preventScroll: true });
   }
@@ -4248,6 +4262,7 @@ window.a06Views = Object.create(null);
   visualViewport?.addEventListener?.('resize', scheduleRotationCheck);
   document.addEventListener('visibilitychange', () => {
     syncMotionListener();
+    updateModuleVisibility();
     scheduleRotationCheck();
   });
   route(false);
