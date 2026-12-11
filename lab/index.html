@@ -307,6 +307,7 @@ button[aria-disabled="true"] { cursor: default; }
   margin: 0;
   touch-action: none;
 }
+.planning-settings input[data-touch-focus]:focus { outline: none; }
 .planning-controls .module-metrics { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .28rem; }
 .planning-controls .module-metrics > div { padding: .2rem .26rem; }
 .planning-controls .module-metrics dt { font-size: .7rem; line-height: 1.2; }
@@ -2851,7 +2852,7 @@ window.a06Views = Object.create(null);
     },
   };
 
-  function bindSidewaysRangeDrag(input) {
+  function bindPlanningRange(input) {
     let pointer;
     let startingValue;
 
@@ -2870,7 +2871,9 @@ window.a06Views = Object.create(null);
     }
 
     input.addEventListener('pointerdown', event => {
-      if (event.pointerType !== 'touch' || !event.isPrimary || !document.body.classList.contains('sideways-layout')) return;
+      if (event.pointerType !== 'touch' || !event.isPrimary) return;
+      input.setAttribute('data-touch-focus', '');
+      if (!document.body.classList.contains('sideways-layout')) return;
       event.preventDefault();
       input.focus({ preventScroll: true });
       input.setPointerCapture(event.pointerId);
@@ -2886,6 +2889,9 @@ window.a06Views = Object.create(null);
       pointer = undefined;
       if (startingValue !== input.valueAsNumber) input.dispatchEvent(new Event('change', { bubbles: true }));
     });
+    const clearTouchFocus = () => input.removeAttribute('data-touch-focus');
+    input.addEventListener('blur', clearTouchFocus);
+    input.addEventListener('keydown', clearTouchFocus);
   }
 
   window.labModules.planning = {
@@ -3075,8 +3081,8 @@ window.a06Views = Object.create(null);
 
       speed.addEventListener('input', update);
       brake.addEventListener('input', update);
-      bindSidewaysRangeDrag(speed);
-      bindSidewaysRangeDrag(brake);
+      bindPlanningRange(speed);
+      bindPlanningRange(brake);
       root.querySelector('[data-planning-replay]').addEventListener('click', () => replay());
       update();
       return {
