@@ -273,6 +273,72 @@ button[aria-disabled="true"] { cursor: default; }
 .decision-result.high-risk { border-color: #86613d; background: #2a201c; }
 .decision-result.high-risk h3 { color: #ffd092; }
 
+.module-content:has(.planning-grid) { padding-block-start: 8px; }
+.module-grid.planning-grid {
+  --planning-height: 100vh;
+  --planning-height: 100dvh;
+  grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
+  gap: 8px;
+}
+.sideways-layout .planning-grid { --planning-height: var(--turned-height); }
+.planning-grid > .module-panel { gap: .36rem; padding: .48rem; }
+.planning-settings {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: .5rem;
+}
+.planning-settings .module-label {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) max-content;
+  align-items: baseline;
+  column-gap: .2rem;
+  font-size: .76rem;
+  line-height: 1.2;
+}
+.planning-settings output {
+  color: var(--ink);
+  font-size: .72rem;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.planning-settings input { grid-column: 1 / -1; margin: 0; }
+.planning-controls .module-metrics { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .28rem; }
+.planning-controls .module-metrics > div { padding: .2rem .26rem; }
+.planning-controls .module-metrics dt { font-size: .7rem; line-height: 1.2; }
+.planning-controls .module-metrics dd { font-size: .85rem; line-height: 1.3; }
+.planning-road { display: grid; gap: .24rem; margin: 0; }
+.planning-road-heading {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 0 .4rem;
+}
+.planning-road-heading > strong { align-self: end; color: var(--blue); font-size: .84rem; }
+.planning-road-heading button {
+  grid-column: 2;
+  grid-row: 1 / span 2;
+  min-width: 44px;
+  padding-inline: .5rem;
+  font-size: .76rem;
+}
+.planning-live {
+  grid-column: 1;
+  grid-row: 2;
+  align-self: start;
+  display: flex;
+  flex-wrap: wrap;
+  gap: .1rem .48rem;
+  color: var(--dim);
+  font-size: .72rem;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.35;
+}
+.planning-live strong { color: var(--ink); }
+.planning-live span { white-space: nowrap; }
+.planning-road-stage { height: clamp(86px, calc(var(--planning-height) - 225px), 145px); }
+.planning-chart { height: clamp(120px, calc(var(--planning-height) - 190px), 190px); }
+.planning-grid .module-note { font-size: .76rem; line-height: 1.4; }
+
 .validation-tracks { display: grid; gap: .85rem; }
 .validation-track { display: grid; gap: .4rem; }
 .validation-road { position: relative; height: 36px; border: 1px solid #30485e; border-radius: 6px; background: #101e2c; }
@@ -345,14 +411,19 @@ button[aria-disabled="true"] { cursor: default; }
 .sideways-layout .a06 { scroll-margin-top: 12px; }
 .a06-nav, .a06-methods {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: .3rem;
   padding: .12rem;
   border: 1px solid var(--a06-edge);
   border-radius: 10px;
   background: #0a1923;
 }
-.a06-nav { position: sticky; z-index: 1; top: calc(49px + env(safe-area-inset-top)); }
+.a06-nav {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  position: sticky;
+  z-index: 1;
+  top: calc(49px + env(safe-area-inset-top));
+}
+.a06-methods { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 .sideways-layout .a06-nav { top: 0; }
 .a06-nav button, .a06-methods button {
   min-width: 0;
@@ -384,9 +455,8 @@ button[aria-disabled="true"] { cursor: default; }
 }
 .sideways-layout .a06:has(.sup-lesson, .a06-cluster-lesson, .a06-reward-lesson) .a06-methods { top: 0; }
 .a06:has(.sup-lesson, .a06-cluster-lesson, .a06-reward-lesson) :is(#a06-chapter-content, .a06-sources) { grid-column: 1 / -1; }
-.a06 h2, .a06 h3, .a06 h4 { margin: 0; line-height: 1.35; color: #f1faff; }
+.a06 h2, .a06 h3 { margin: 0; line-height: 1.35; color: #f1faff; }
 .a06 h2, .a06 h3 { font-size: 1.10rem; }
-.a06 h4 { font-size: 1rem; }
 .a06-intro { display: grid; gap: .25rem; padding: .1rem .13rem; }
 .a06-intro p, .a06-side > p, .a06-panel > p { color: #d7e7ee; font-size: .87rem; }
 .a06 .a06-caption, .a06 .module-note, .a06-detail p { color: var(--a06-muted); font-size: .79rem; }
@@ -405,7 +475,7 @@ button[aria-disabled="true"] { cursor: default; }
 .a06-visual canvas { display: block; width: 100%; height: auto; }
 .a06-visual canvas { border-radius: 7px; }
 .a06-controls { display: flex; flex-wrap: wrap; align-items: center; gap: .38rem; }
-.a06-controls .primary, .a06-controls .subtle, .a06-challenge > button { font-size: .84rem; padding-inline: .67rem; }
+.a06-controls .primary, .a06-controls .subtle { font-size: .84rem; padding-inline: .67rem; }
 .a06 .primary { color: #0b261f; border-color: var(--a06-accent); background: var(--a06-accent); }
 .a06 .primary:hover { background: #c7f8e8; }
 .a06 .subtle { border-color: #3c5968; background: #0c1a25; }
@@ -599,11 +669,6 @@ button[aria-disabled="true"] { cursor: default; }
 .a06-reward-policy strong { color: var(--a06-accent); }
 .a06-reward-details summary { min-height: 44px; padding-block: .62rem; }
 .a06-reward-details p { margin-top: .45rem; }
-.a06-challenge > button { justify-self: start; }
-.a06-challenge .a06-is-answer { opacity: 1; background: #203b39; color: #ddfff3; border-color: #86cdb6; }
-.a06-deployment ol { margin: 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: .35rem; padding: 0; list-style: none; }
-.a06-deployment li { display: grid; align-content: start; gap: .15rem; padding: .48rem; border-left: 2px solid #5a9a8a; background: #0b1b24; border-radius: 0 6px 6px 0; font-size: .78rem; color: var(--a06-muted); }
-.a06-deployment li strong { color: #e8faf4; font-size: .85rem; }
 
 .sup-lesson {
   --sup-truth: #8ff2c0;
@@ -2778,23 +2843,35 @@ window.a06Views = Object.create(null);
   window.labModules.planning = {
     render(root) {
       root.innerHTML = `
-        <div class="module-grid">
-          <section class="module-panel">
-            <label class="module-label">起始车速 <output data-speed-label></output>
-              <input data-speed type="range" min="20" max="70" step="1" value="40">
-            </label>
-            <label class="module-label">制动时减速度 <output data-brake-label></output>
-              <input data-brake type="range" min="2" max="8" step="0.5" value="4">
-            </label>
+        <div class="module-grid planning-grid">
+          <section class="module-panel planning-controls">
+            <div class="planning-settings">
+              <label class="module-label">起始车速 <output data-speed-label></output>
+                <input data-speed type="range" min="20" max="70" step="1" value="40">
+              </label>
+              <label class="module-label">制动时减速度 <output data-brake-label></output>
+                <input data-brake type="range" min="2" max="8" step="0.5" value="4">
+              </label>
+            </div>
             <dl class="module-metrics">
               <div><dt>反应距离</dt><dd data-reaction-distance></dd></div>
               <div><dt>制动距离</dt><dd data-brake-distance></dd></div>
               <div><dt>停车总距离</dt><dd data-stop-distance></dd></div>
             </dl>
+            <figure class="planning-road">
+              <figcaption class="planning-road-heading">
+                <strong>实时道路</strong>
+                <button type="button" class="subtle" data-planning-replay>重播</button>
+                <p class="planning-live"><strong data-planning-phase></strong><span data-planning-live-speed></span><span data-planning-position></span></p>
+              </figcaption>
+              <div class="module-stage planning-road-stage">
+                <canvas data-planning-road role="img" aria-label="俯视道路。小车从左向右行驶，经过橙色反应段和蓝色制动段，在绿线处停车。"></canvas>
+              </div>
+            </figure>
           </section>
-          <section class="module-panel">
+          <section class="module-panel planning-analysis">
             <p class="module-label">速度随时间变化</p>
-            <div class="module-stage"><canvas role="img" aria-label="停车过程中速度随时间变化的曲线"></canvas></div>
+            <div class="module-stage planning-chart"><canvas data-planning-chart role="img" aria-label="停车过程中速度随时间变化的曲线"></canvas></div>
             <p class="module-note">橙色是开始制动前的反应阶段，蓝色是制动阶段。规划决定何时、沿哪条路线减速，控制把目标变成实际的制动和转向。</p>
           </section>
           <p class="module-note module-wide">本例假设平直路面、0.8 秒后开始制动，随后以设定的减速度匀减速。实际停车距离也受路况、车辆和反应时间影响。</p>
@@ -2806,9 +2883,19 @@ window.a06Views = Object.create(null);
       const reactionDistance = root.querySelector('[data-reaction-distance]');
       const brakeDistance = root.querySelector('[data-brake-distance]');
       const stopDistance = root.querySelector('[data-stop-distance]');
-      const canvas = root.querySelector('canvas');
+      const chartCanvas = root.querySelector('[data-planning-chart]');
+      const phase = root.querySelector('[data-planning-phase]');
+      const liveSpeed = root.querySelector('[data-planning-live-speed]');
+      const livePosition = root.querySelector('[data-planning-position]');
+      const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
       const reactionSeconds = 0.8;
-      const view = canvasView(canvas, (context, width, height) => {
+      let plan;
+      let sample;
+      let elapsed = 0;
+      let frame = 0;
+      let previousFrame = null;
+      let visible = false;
+      const chartView = canvasView(chartCanvas, (context, width, height) => {
         const left = 37;
         const top = 28;
         const baseline = height - 26;
@@ -2825,11 +2912,85 @@ window.a06Views = Object.create(null);
         }
         label(context, 'km/h', left, 17, palette.muted);
         label(context, '秒', width - 12, baseline + 17, palette.muted, 'right');
-        const kmh = speed.valueAsNumber;
-        const stopSeconds = reactionSeconds + kmh / 3.6 / brake.valueAsNumber;
-        line(context, x(0), y(kmh), x(reactionSeconds), y(kmh), palette.amber, 3);
-        line(context, x(reactionSeconds), y(kmh), x(stopSeconds), y(0), palette.blue, 3);
+        line(context, x(0), y(plan.kmh), x(reactionSeconds), y(plan.kmh), palette.amber, 3);
+        line(context, x(reactionSeconds), y(plan.kmh), x(plan.stoppingTime), y(0), palette.blue, 3);
+        context.beginPath();
+        context.arc(x(elapsed), y(sample.kmh), 4.5, 0, Math.PI * 2);
+        context.fillStyle = sample.color;
+        context.fill();
+        context.lineWidth = 1.4;
+        context.strokeStyle = '#eef7ff';
+        context.stroke();
       });
+      const roadView = canvasView(root.querySelector('[data-planning-road]'), (context, width, height) => {
+        const roadTop = height * .17;
+        const roadBottom = height * .67;
+        const x = meters => 16 + (width - 34) * meters / 120;
+        const reactionEnd = x(plan.reaction);
+        const stoppingPoint = x(plan.distance);
+        context.fillStyle = palette.pavement;
+        context.fillRect(0, roadTop, width, roadBottom - roadTop);
+        line(context, 0, roadTop, width, roadTop, palette.line);
+        line(context, 0, roadBottom, width, roadBottom, palette.line);
+        line(context, x(0), roadBottom - 4, reactionEnd, roadBottom - 4, palette.amber, 3);
+        line(context, reactionEnd, roadBottom - 4, stoppingPoint, roadBottom - 4, palette.blue, 3);
+        line(context, stoppingPoint, roadTop + 2, stoppingPoint, roadBottom - 7, palette.green, 1.5);
+        vehicle(context, x(sample.position), (roadTop + roadBottom) / 2 - 2, 23, 12, sample.color);
+        for (const meters of [0, 30, 60, 90, 120]) {
+          line(context, x(meters), roadBottom, x(meters), roadBottom + 4, palette.line);
+          label(context, meters === 120 ? '120 m' : String(meters),
+            meters === 120 ? width - 5 : x(meters), height - 6, palette.muted, meters === 120 ? 'right' : 'center');
+        }
+      });
+
+      function refresh() {
+        const brakingTime = Math.max(0, elapsed - reactionSeconds);
+        const stopped = elapsed >= plan.stoppingTime;
+        const reacting = elapsed < reactionSeconds;
+        const position = reacting
+          ? plan.velocity * elapsed
+          : plan.reaction + plan.velocity * brakingTime - plan.deceleration * brakingTime ** 2 / 2;
+        sample = {
+          position: stopped ? plan.distance : position,
+          kmh: stopped ? 0 : (plan.velocity - plan.deceleration * brakingTime) * 3.6,
+          color: stopped ? palette.green : reacting ? palette.amber : palette.blue,
+        };
+        const statusText = stopped ? '已停车' : reacting ? '反应阶段' : '制动阶段';
+        const speedText = `${sample.kmh.toFixed(1)} km/h`;
+        const positionText = `行驶 ${sample.position.toFixed(1)} m`;
+        if (phase.textContent !== statusText) phase.textContent = statusText;
+        if (liveSpeed.textContent !== speedText) liveSpeed.textContent = speedText;
+        if (livePosition.textContent !== positionText) livePosition.textContent = positionText;
+        roadView.paint();
+        chartView.paint();
+      }
+
+      function stopFrames() {
+        cancelAnimationFrame(frame);
+        frame = 0;
+        previousFrame = null;
+      }
+
+      function syncFrames() {
+        if (visible && !frame && elapsed < plan.stoppingTime) frame = requestAnimationFrame(tick);
+      }
+
+      function tick(now) {
+        frame = 0;
+        if (!visible) return;
+        if (previousFrame !== null) elapsed = Math.min(plan.stoppingTime, elapsed + (now - previousFrame) / 1000);
+        previousFrame = now;
+        refresh();
+        syncFrames();
+      }
+
+      function replay(startAt = 0) {
+        stopFrames();
+        elapsed = startAt;
+        refresh();
+        syncFrames();
+      }
+
       function update() {
         const kmh = speed.valueAsNumber;
         const velocity = kmh / 3.6;
@@ -2837,18 +2998,33 @@ window.a06Views = Object.create(null);
         const reaction = velocity * reactionSeconds;
         const braking = velocity ** 2 / (2 * deceleration);
         const stoppingTime = reactionSeconds + velocity / deceleration;
+        plan = { kmh, velocity, deceleration, reaction, distance: reaction + braking, stoppingTime };
         speedLabel.textContent = `${kmh} km/h`;
         brakeLabel.textContent = `${deceleration.toFixed(1)} m/s²`;
         reactionDistance.textContent = `${reaction.toFixed(1)} m`;
         brakeDistance.textContent = `${braking.toFixed(1)} m`;
-        stopDistance.textContent = `${(reaction + braking).toFixed(1)} m`;
-        canvas.setAttribute('aria-label', `初速度 ${kmh} 千米每小时，反应 ${reactionSeconds} 秒后制动，${stoppingTime.toFixed(1)} 秒后停车`);
-        view.paint();
+        stopDistance.textContent = `${plan.distance.toFixed(1)} m`;
+        chartCanvas.setAttribute('aria-label', `初速度 ${kmh} 千米每小时，反应 ${reactionSeconds} 秒后制动，${stoppingTime.toFixed(1)} 秒后停车`);
+        replay(reducedMotion.matches ? stoppingTime : 0);
       }
+
       speed.addEventListener('input', update);
       brake.addEventListener('input', update);
+      root.querySelector('[data-planning-replay]').addEventListener('click', () => replay());
       update();
-      return view.dispose;
+      return {
+        setVisible(nextVisible) {
+          visible = nextVisible;
+          if (visible) syncFrames();
+          else stopFrames();
+        },
+        dispose() {
+          visible = false;
+          stopFrames();
+          roadView.dispose();
+          chartView.dispose();
+        },
+      };
     },
   };
 
@@ -5309,99 +5485,12 @@ window.a06Views = Object.create(null);
   const chapters = [
     ['network', '学习原理'],
     ['methods', '三种学法'],
-    ['application', '场景挑战'],
   ];
   const methods = [
     ['supervised', '监督学习', '看答案'],
     ['clustering', '无监督学习', '找规律'],
     ['reward', '强化学习', '靠反馈'],
   ];
-
-  const scenarios = [
-    {
-      question: '手里有已经框出行人的照片，要让模型在新画面里识别行人。',
-      match: 'supervised',
-      why: '人工框出的区域就是训练答案。模型把自己的识别结果和答案对照，再调整参数。',
-    },
-    {
-      question: '收集了许多速度和停等时间的记录，想了解它们自然聚成哪些类型。',
-      match: 'clustering',
-      why: '记录没有预设类别，可以按两个特征的相似程度先分组，再由人解释各组可能代表什么。',
-    },
-    {
-      question: '在模拟路口试跑，车辆做出动作后，按安全与通行表现获得分数。',
-      match: 'reward',
-      why: '分数是动作之后得到的反馈。车辆反复尝试，比较不同动作带来的长期回报。',
-    },
-  ];
-
-  function renderApplication(root) {
-    let index = 0;
-    let score = 0;
-    root.innerHTML = `
-      <section class="a06-view" aria-labelledby="a06-application-title">
-        <div class="a06-intro">
-          <h3 id="a06-application-title">换一个任务，选一种学法</h3>
-          <p>先看看工程师手里有什么，再选适合这个任务的方法。</p>
-        </div>
-        <div class="a06-panel a06-challenge" data-a06-challenge></div>
-        <div class="a06-panel a06-deployment">
-          <h3>模型学会以后，怎么用？</h3>
-          <ol>
-            <li><strong>收集资料</strong><span>准备训练样本和另外留出的测试样本</span></li>
-            <li><strong>训练模型</strong><span>反复用训练资料调整参数</span></li>
-            <li><strong>评估与验证</strong><span>用留出的样本和模拟场景检查表现</span></li>
-            <li><strong>部署与推理</strong><span>通过验证后部署，用已训练的模型处理新输入</span></li>
-          </ol>
-          <p class="a06-caption">车端的一次推理使用已部署的参数。工程师还可以在后续版本中补充数据、重新训练和验证。</p>
-        </div>
-      </section>`;
-    const challenge = root.querySelector('[data-a06-challenge]');
-    function showQuestion(moveFocus = false) {
-      const scenario = scenarios[index];
-      challenge.innerHTML = `
-        <p class="a06-caption">案例 ${index + 1} / ${scenarios.length}</p>
-        <h4 tabindex="-1">${scenario.question}</h4>
-        <div class="a06-controls">
-          ${methods.map(([key, name]) => `<button type="button" class="subtle" data-a06-choice="${key}">${name}</button>`).join('')}
-        </div>
-        <p class="a06-status" role="status" data-a06-challenge-feedback></p>
-        <button type="button" class="primary" data-a06-challenge-next hidden>${index + 1 === scenarios.length ? '查看结果' : '下一题'}</button>
-      `;
-      if (moveFocus) challenge.querySelector('h4').focus({ preventScroll: true });
-    }
-    challenge.addEventListener('click', event => {
-      const choice = event.target.closest('[data-a06-choice]');
-      if (choice && !choice.disabled) {
-        const scenario = scenarios[index];
-        const correct = choice.dataset.a06Choice === scenario.match;
-        const name = methods.find(([key]) => key === scenario.match)[1];
-        score += Number(correct);
-        challenge.querySelectorAll('[data-a06-choice]').forEach(button => {
-          button.disabled = true;
-          button.classList.toggle('a06-is-answer', button.dataset.a06Choice === scenario.match);
-        });
-        challenge.querySelector('[data-a06-challenge-feedback]').textContent =
-          (correct ? '选对了。' : '这个场景更适合' + name + '。') + scenario.why;
-        const next = challenge.querySelector('[data-a06-challenge-next]');
-        next.hidden = false;
-        next.focus({ preventScroll: true });
-      } else if (event.target.closest('[data-a06-challenge-next]')) {
-        index += 1;
-        if (index < scenarios.length) showQuestion(true);
-        else {
-          challenge.innerHTML = `<h4 tabindex="-1">答对 ${score} / ${scenarios.length} 道</h4>
-            <button type="button" class="primary" data-a06-challenge-reset>再做一遍</button>`;
-          challenge.querySelector('h4').focus({ preventScroll: true });
-        }
-      } else if (event.target.closest('[data-a06-challenge-reset]')) {
-        index = 0;
-        score = 0;
-        showQuestion(true);
-      }
-    });
-    showQuestion();
-  }
 
   function renderLearning(root) {
     root.innerHTML = `
@@ -5437,8 +5526,7 @@ window.a06Views = Object.create(null);
       currentView?.dispose?.();
       methodsNav.hidden = chapter !== 'methods';
       const view = chapter === 'methods' ? method : chapter;
-      const views = { ...window.a06Views, application: renderApplication };
-      const mounted = views[view](content, assets);
+      const mounted = window.a06Views[view](content, assets);
       currentView = typeof mounted === 'function' ? { dispose: mounted } : mounted;
       currentView?.setVisible?.(visible);
     }
