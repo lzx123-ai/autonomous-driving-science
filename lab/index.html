@@ -198,9 +198,33 @@ button[aria-disabled="true"] { cursor: default; }
 .module-panel ol, .module-panel ul { margin: 0; padding-inline-start: 1.2em; }
 .module-panel [role="status"] { color: #d1ebfa; }
 .module-panel .module-note[role="status"] { font-size: .9rem; }
-[data-question] { display: grid; gap: .65rem; }
-[data-question] fieldset label { display: flex; gap: .45rem; align-items: center; min-height: 44px; cursor: pointer; }
-[data-question] fieldset input { margin: 0; accent-color: var(--bright); }
+.quiz-panel [data-question] { display: grid; gap: .62rem; }
+.quiz-diagram { min-width: 0; margin: 0; overflow: hidden; border: 1px solid var(--edge); border-radius: 8px; }
+.quiz-road-canvas { display: block; width: 100%; height: auto; }
+.quiz-choices { display: grid; min-width: 0; gap: .36rem; }
+.quiz-choice {
+  display: flex; align-items: center; justify-content: space-between; gap: .5rem;
+  min-height: 44px; padding: .46rem .65rem; border: 1px solid #435b74;
+  border-radius: 7px; background: #0b1928; color: var(--ink); text-align: start;
+  font-size: .88rem; line-height: 1.35;
+}
+.quiz-choice:disabled { opacity: 1; cursor: default; }
+.quiz-choice[data-result="correct"] { background: #123335; border-color: #7bc7aa; }
+.quiz-choice[data-result="incorrect"] { background: #382a25; border-color: #d59b78; }
+.quiz-choice-badge { flex: none; font-size: .74rem; font-weight: 650; }
+.quiz-choice[data-result="correct"] .quiz-choice-badge { color: #a4ecd1; }
+.quiz-choice[data-result="incorrect"] .quiz-choice-badge { color: #ffcca5; }
+.quiz-feedback {
+  padding: .5rem .65rem; border-inline-start: 3px solid #d59b78;
+  background: #0b1928; color: var(--ink); font-size: .84rem; line-height: 1.5;
+}
+.quiz-feedback:empty { position: absolute; padding: 0; border: 0; }
+.quiz-feedback[data-result="correct"] { border-inline-start-color: #7bc7aa; }
+.quiz-actions { justify-content: space-between; }
+@media (orientation: landscape) and (min-width: 500px) {
+  .quiz-panel [data-question]:has(.quiz-diagram) { grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; }
+  .quiz-panel [data-question]:has(.quiz-diagram) > :is(h3, .quiz-feedback, .quiz-actions) { grid-column: 1 / -1; }
+}
 @media (orientation: landscape) and (min-width: 500px) {
   .module-grid { grid-template-columns: minmax(0, 1.5fr) minmax(210px, 1fr); }
   .is-reading .module-grid { grid-template-columns: 1fr; }
@@ -6093,6 +6117,257 @@ window.a06Views = Object.create(null);
   window.labModules.learning = { render: renderLearning };
 })();
 
+window.labQuizQuestions = [
+  {
+    prompt: '车顶的激光雷达发出激光并接收回波。它能直接测出什么？',
+    options: ['红灯还剩几秒', '物体离传感器有多远', '行人打算往哪边走'],
+    answer: 1,
+    explanation: '激光往返的时间可以用来估算距离。把许多测量点放在一起，就能勾勒出周围物体的轮廓。',
+    module: ['anatomy', '汽车解剖图'],
+  },
+  {
+    prompt: '图中的货车挡住了摄像头视线。只凭这一刻的画面，系统能怎样判断货车后方？',
+    options: ['那片区域暂时看不清', '那里一定没有行人', '那里的人一定准备过街'],
+    answer: 0,
+    explanation: '货车挡住了来自后方的图像线索。系统需要等视线恢复，或结合能看到那片区域的其他信息。',
+    module: ['perception', '环境感知'],
+    diagram: 'occlusion',
+  },
+  {
+    prompt: '摄像头和毫米波雷达都观察到了前车。把两边的信息合在一起，有什么用？',
+    options: ['提前知道红灯何时变绿', '让前车自动减速', '把外观、距离和速度线索合起来'],
+    answer: 2,
+    explanation: '摄像头提供外观线索，毫米波雷达可以补充距离和相对速度。把这些信息合起来，有助于判断前车的状态。',
+    module: ['perception', '环境感知'],
+  },
+  {
+    prompt: '系统已经看到斑马线旁的行人。下面哪句话属于行为决策？',
+    options: ['接近横道时先减速观察', '行人距离车辆约二十米', '行人可能沿着人行道走'],
+    answer: 0,
+    explanation: '行为决策选择小车接下来做什么，例如减速。判断距离是感知，估计行人下一步怎么走是预测。',
+    module: ['decision', '行为决策'],
+  },
+  {
+    prompt: '图中有两条候选路线。如果行人接着迈进斑马线，系统应优先关注哪条？',
+    options: ['紫色的沿人行道路线', '绿色的过街路线', '两条路线都可以忽略'],
+    answer: 1,
+    explanation: '迈入斑马线提供了过街的新线索。系统可以提高过街路线的优先级，再根据下一步动作更新判断。',
+    module: ['prediction', '行为预测'],
+    diagram: 'crossing-paths',
+  },
+  {
+    prompt: '系统发出了向左调整方向的指令。哪个部件负责改变车轮朝向？',
+    options: ['前视摄像头', '激光雷达', '转向执行机构'],
+    answer: 2,
+    explanation: '转向执行机构接收控制指令，改变车轮朝向，让小车沿计划的方向行驶。',
+    module: ['anatomy', '汽车解剖图'],
+  },
+  {
+    prompt: '图中从开始反应到小车完全停下，停车总距离包括哪些路段？',
+    options: ['只有黄色反应段', '只有蓝色制动段', '黄色反应段加上蓝色制动段'],
+    answer: 2,
+    explanation: '车在驾驶系统作出反应的时间里仍继续行驶，开始制动后又要走一段才停下。两段相加就是停车总距离。',
+    module: ['planning', '轨迹规划与控制'],
+    diagram: 'braking-trails',
+  },
+  {
+    prompt: '两次模拟试跑的反应时间和制动强度相同。哪次停车总距离更长？',
+    options: ['起始车速较低的一次', '起始车速较高的一次', '两次一样长'],
+    answer: 1,
+    explanation: '在这个简化模型里，起始车速越高，开始刹车前走得越远，刹车后也需要更长的距离才能停下。',
+    module: ['planning', '轨迹规划与控制'],
+  },
+  {
+    prompt: '训练图片中，人已经用方框标出了行人。这些方框在监督学习中有什么用？',
+    options: ['给模型提供可对照的答案', '把行人从图片中删掉', '直接告诉车该在哪儿刹车'],
+    answer: 0,
+    explanation: '人工标注告诉模型行人在哪里。训练时把模型的预测与标注比较，模型据此调整参数。',
+    module: ['learning', 'AI 学习机制'],
+  },
+  {
+    prompt: '想用两次试跑比较两种制动策略，怎样设置最能看出策略本身的影响？',
+    options: ['同时改动车速、遮挡和制动策略', '保持路况和起始车速，只切换制动策略', '每次随机换一种路况'],
+    answer: 1,
+    explanation: '两次试跑把其他条件设成一样，只改变制动策略，结果差异就更容易与这项改动对应。',
+    module: ['simulation', '统一仿真实验室'],
+  },
+  {
+    prompt: '图中对照了开环回放和提前制动后的闭环仿真。怎样比较才能看出提前制动对车与行人间距的影响？',
+    options: ['在同一时刻比较两边的车与行人间距', '从两个不同时刻各挑一张画面比较', '只看哪张图的车辆画得更大'],
+    answer: 0,
+    explanation: '两边共享一条时间轴，行人沿同一条轨迹移动。用同一时刻的间距做对比，就能看出提前制动带来的差别。',
+    module: ['validation', '测试与验证'],
+    diagram: 'closed-loop',
+  },
+  {
+    prompt: '手上有一批没有分类标签的试跑记录。想按车速和通过时间找出相似的小组，可以先用什么办法？',
+    options: ['按预测答案纠正模型', '按奖惩练习停车', '用无监督学习把相似记录分组'],
+    answer: 2,
+    explanation: '聚类是一种无监督学习方法，可以按特征的相似程度分组，方便人们再观察各组特点。',
+    module: ['learning', 'AI 学习机制'],
+  },
+];
+
+(() => {
+  'use strict';
+
+  const width = 360;
+  const height = 180;
+  const scale = 2;
+  const crossing = width * .72;
+  const lane = 115;
+  const colours = {
+    gold: '#ffc975',
+    blue: '#6cd7fa',
+    purple: '#c5b4ff',
+    green: '#68e8a1',
+    text: '#d0e2ee',
+    dark: '#102235',
+  };
+
+  function line(ctx, x1, y1, x2, y2, colour, weight = 2, dash = []) {
+    ctx.save();
+    ctx.strokeStyle = colour;
+    ctx.lineWidth = weight;
+    ctx.lineCap = 'round';
+    ctx.setLineDash(dash);
+    ctx.beginPath();
+    ctx.moveTo(x1, y1);
+    ctx.lineTo(x2, y2);
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  function arrow(ctx, x1, y1, x2, y2, colour) {
+    const angle = Math.atan2(y2 - y1, x2 - x1);
+    line(ctx, x1, y1, x2, y2, colour, 3, [6, 5]);
+    for (const side of [-1, 1]) {
+      line(ctx, x2, y2, x2 - 10 * Math.cos(angle + side * .55),
+        y2 - 10 * Math.sin(angle + side * .55), colour, 3);
+    }
+  }
+
+  function label(ctx, text, x, y, colour = colours.text, align = 'left') {
+    ctx.save();
+    ctx.font = '600 14px system-ui, sans-serif';
+    ctx.textAlign = align;
+    ctx.textBaseline = 'middle';
+    ctx.strokeStyle = colours.dark;
+    ctx.lineWidth = 3;
+    ctx.lineJoin = 'round';
+    ctx.strokeText(text, x, y);
+    ctx.fillStyle = colour;
+    ctx.fillText(text, x, y);
+    ctx.restore();
+  }
+
+  function setupRoad(canvas, options) {
+    window.drawLearningRoad(canvas, options);
+    const ctx = canvas.getContext('2d');
+    ctx.setTransform(scale, 0, 0, scale, 0, 0);
+    return ctx;
+  }
+
+  function occlusion(canvas) {
+    const ctx = setupRoad(canvas, { car: .2, pedestrian: .04 });
+    line(ctx, 91, lane, 162, 131, colours.blue, 2, [5, 5]);
+    ctx.fillStyle = '#8da7bf';
+    ctx.beginPath();
+    ctx.roundRect(161, 122, 59, 25, 5);
+    ctx.fill();
+    ctx.fillStyle = '#29415a';
+    ctx.fillRect(201, 126, 11, 17);
+    label(ctx, '本车', 72, 145, colours.blue, 'center');
+    label(ctx, '路边厢式车', 190, 163, colours.text, 'center');
+    label(ctx, '行人', 272, 160, colours.gold);
+  }
+
+  function crossingPaths(canvas) {
+    const ctx = setupRoad(canvas, { car: .22 });
+    const curbY = 151;
+    ctx.fillStyle = colours.gold;
+    ctx.beginPath();
+    ctx.arc(crossing, curbY, 7, 0, Math.PI * 2);
+    ctx.fill();
+    arrow(ctx, crossing - 13, curbY, 128, curbY, colours.purple);
+    arrow(ctx, crossing, curbY - 13, crossing, 60, colours.green);
+    label(ctx, '沿人行道', 151, 166, colours.purple, 'center');
+    label(ctx, '过街', crossing + 25, 64, colours.green);
+  }
+
+  function brakingTrails(canvas) {
+    const stoppedAt = 201;
+    const ctx = setupRoad(canvas, { car: stoppedAt / width });
+    const start = 46;
+    const startBraking = 103;
+    const rear = stoppedAt - 19;
+    line(ctx, start, lane, startBraking, lane, colours.gold, 4);
+    line(ctx, startBraking, lane, rear, lane, colours.blue, 4);
+    line(ctx, start, lane - 5, start, lane + 5, colours.text);
+    line(ctx, startBraking, lane - 5, startBraking, lane + 5, colours.text);
+    label(ctx, '反应段', (start + startBraking) / 2, 153, colours.gold, 'center');
+    label(ctx, '制动段', (startBraking + rear) / 2, 153, colours.blue, 'center');
+    label(ctx, '停车', stoppedAt + 5, 153, colours.text, 'center');
+  }
+
+  function closedLoop(canvas) {
+    const ctx = canvas.getContext('2d');
+    ctx.setTransform(scale, 0, 0, scale, 0, 0);
+    ctx.fillStyle = colours.dark;
+    ctx.fillRect(0, 0, width, height);
+    const road = document.createElement('canvas');
+    road.width = canvas.width;
+    road.height = canvas.height;
+
+    for (const row of [
+      { title: '开环回放', car: .62, top: 25 },
+      { title: '闭环仿真', car: .43, top: 107 },
+    ]) {
+      window.drawLearningRoad(road, { car: row.car, pedestrian: .24 });
+      ctx.drawImage(road, 0, 88 * scale, road.width, 62 * scale, 0, row.top, width, 62);
+      label(ctx, row.title, 10, row.top - 11);
+    }
+    label(ctx, '同为 4.0 秒', width - 10, 14, colours.text, 'right');
+  }
+
+  const diagrams = {
+    occlusion: {
+      draw: occlusion,
+      description: '俯视示意图。蓝色小车向斑马线行驶。路边厢式车位于本车与黄色行人之间，本车前方的虚线延伸到厢式车附近。',
+    },
+    'crossing-paths': {
+      draw: crossingPaths,
+      description: '黄色行人在斑马线旁。紫色虚线箭头沿人行道向左，绿色虚线箭头从路缘指向斑马线对侧。',
+    },
+    'braking-trails': {
+      draw: brakingTrails,
+      description: '一辆车的水平轨迹先是黄色反应段，紧接蓝色制动段，蓝线末端是停在横道前的小车。',
+    },
+    'closed-loop': {
+      draw: closedLoop,
+      description: '同为第四秒的两个道路画面。上方开环回放的蓝色车距离行人较近，下方闭环仿真的蓝色车与行人相距较远。',
+    },
+  };
+
+  window.renderQuizDiagram = (figure, kind) => {
+    if (!Object.hasOwn(diagrams, kind)) return false;
+    const diagram = diagrams[kind];
+    const canvas = document.createElement('canvas');
+    canvas.className = 'quiz-road-canvas';
+    canvas.width = width * scale;
+    canvas.height = height * scale;
+    canvas.setAttribute('role', 'img');
+    canvas.setAttribute('aria-label', diagram.description);
+    if (!canvas.getContext('2d')) {
+      figure.textContent = diagram.description;
+      return true;
+    }
+    diagram.draw(canvas);
+    figure.replaceChildren(canvas);
+    return true;
+  };
+})();
+
 (() => {
   'use strict';
 
@@ -6138,18 +6413,19 @@ window.a06Views = Object.create(null);
       answer: 0,
       explanation: '这次结果反映了系统在该组条件下的表现。评估其他场景还需要覆盖不同条件，并结合相应的实车证据。',
       module: ['simulation', '统一仿真实验室']
-    }
+    },
+    ...window.labQuizQuestions,
   ];
 
   function startQuiz() {
-    return { current: 0, score: 0, selection: null, submitted: false };
+    return { current: 0, score: 0, selection: null };
   }
 
   let quiz = startQuiz();
 
   function renderQuiz(root) {
     root.innerHTML = `
-      <section class="module-panel module-wide">
+      <section class="module-panel module-wide quiz-panel">
         <p class="module-label" data-progress aria-live="polite"></p>
         <div data-question></div>
       </section>`;
@@ -6180,55 +6456,55 @@ window.a06Views = Object.create(null);
       updateProgress();
       body.innerHTML = `
         <h3 tabindex="-1">${question.prompt}</h3>
-        <fieldset class="module-details">
-          <legend>请选择一个答案</legend>
-          ${question.options.map((option, i) => `<p><label><input type="radio" name="quiz-choice" value="${i}"${i === quiz.selection ? ' checked' : ''}> ${option}</label></p>`).join('')}
-        </fieldset>
-        <p class="module-note" data-answer-feedback aria-live="polite" aria-atomic="true"></p>
-        <p class="module-source" data-review hidden><a href="#/lab/${question.module[0]}">复习${question.module[1]}</a></p>
-        <div class="module-actions">
-          <button type="button" class="primary" data-check>提交答案</button>
-          <button type="button" class="subtle" data-next hidden>${quiz.current + 1 === questions.length ? '查看成绩' : '下一题'}</button>
+        ${question.diagram ? '<figure class="quiz-diagram" data-quiz-diagram></figure>' : ''}
+        <div class="quiz-choices" role="group" aria-label="选择一个答案">
+          ${question.options.map((option, index) => `<button type="button" class="quiz-choice" data-quiz-choice="${index}">
+            <span>${option}</span><span class="quiz-choice-badge" hidden></span>
+          </button>`).join('')}
+        </div>
+        <p class="quiz-feedback" data-answer-feedback role="status" aria-atomic="true"></p>
+        <div class="module-actions quiz-actions" hidden>
+          <button type="button" class="primary" data-next>${quiz.current + 1 === questions.length ? '查看成绩' : '下一题'}</button>
+          <p class="module-source" data-review><a href="#/lab/${question.module[0]}">复习${question.module[1]}</a></p>
         </div>`;
 
+      const figure = body.querySelector('[data-quiz-diagram]');
+      if (figure && !window.renderQuizDiagram(figure, question.diagram)) figure.remove();
       if (moveFocus) body.querySelector('h3').focus();
 
-      const fieldset = body.querySelector('fieldset');
-      const checkButton = body.querySelector('[data-check]');
+      const choices = [...body.querySelectorAll('[data-quiz-choice]')];
       const nextButton = body.querySelector('[data-next]');
       const feedback = body.querySelector('[data-answer-feedback]');
 
       function showFeedback() {
-        fieldset.disabled = true;
-        checkButton.disabled = true;
-        const result = quiz.selection === question.answer ? '答对了。' : `正确答案是“${question.options[question.answer]}”。`;
+        choices.forEach((choice, index) => {
+          choice.disabled = true;
+          if (index !== quiz.selection && index !== question.answer) return;
+          const correct = index === question.answer;
+          const badge = choice.querySelector('.quiz-choice-badge');
+          choice.dataset.result = correct ? 'correct' : 'incorrect';
+          badge.hidden = false;
+          badge.textContent = correct ? '正确答案' : '你的选择';
+        });
+        const correct = quiz.selection === question.answer;
+        const result = correct ? '答对了。' : `答错了。正确答案是“${question.options[question.answer]}”。`;
+        feedback.dataset.result = correct ? 'correct' : 'incorrect';
         feedback.textContent = `${result}${question.explanation}`;
-        body.querySelector('[data-review]').hidden = false;
-        nextButton.hidden = false;
+        nextButton.parentElement.hidden = false;
       }
 
-      if (quiz.submitted) showFeedback();
-      fieldset.addEventListener('change', (event) => {
-        quiz.selection = Number(event.target.value);
-      });
-      checkButton.addEventListener('click', () => {
-        const selected = fieldset.querySelector('input:checked');
-        if (!selected) {
-          feedback.textContent = '请选择一个答案再提交。';
-          return;
-        }
-
-        quiz.selection = Number(selected.value);
-        quiz.submitted = true;
+      if (quiz.selection !== null) showFeedback();
+      choices.forEach((choice, index) => choice.addEventListener('click', event => {
+        if (quiz.selection !== null) return;
+        quiz.selection = index;
         if (quiz.selection === question.answer) quiz.score += 1;
         updateProgress();
         showFeedback();
-        nextButton.focus();
-      });
+        if (event.detail === 0) nextButton.focus({ preventScroll: true });
+      }));
       nextButton.addEventListener('click', () => {
         quiz.current += 1;
         quiz.selection = null;
-        quiz.submitted = false;
         showStep(true);
       });
     }
